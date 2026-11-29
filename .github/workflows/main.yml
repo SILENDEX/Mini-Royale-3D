@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       nama_file_zip:
-        description: 'mini-royale-split.zip'
+        description: 'Nama file ZIP beserta lokasinya'
         required: true
+        default: 'mini-royale-split.zip'
         type: string
       folder_tujuan:
-        description: '.'
+        description: 'Folder tujuan ekstrak (isi titik . untuk folder utama)'
         required: true
         default: '.'
         type: string
@@ -23,10 +24,10 @@ jobs:
       - name: Ambil isi repositori
         uses: actions/checkout@v4
 
-      - name: Ekstrak file ZIP
+      - name: Ekstrak file ZIP (tanpa folder workflows)
         run: |
           mkdir -p "${{ github.event.inputs.folder_tujuan }}"
-          unzip -o "${{ github.event.inputs.nama_file_zip }}" -d "${{ github.event.inputs.folder_tujuan }}"
+          unzip -o "${{ github.event.inputs.nama_file_zip }}" -x ".github/workflows/*" -d "${{ github.event.inputs.folder_tujuan }}"
 
       - name: Simpan hasil ekstrak ke repositori
         run: |
