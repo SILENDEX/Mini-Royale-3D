@@ -1,0 +1,166 @@
+# Mini Royale 3D v8
+
+## Isi folder
+| File | Fungsi |
+|---|---|
+| `index.html` | Game (satu file). Bisa dibuka langsung / dihosting di mana saja |
+| `server.js` | Server LAN/online + penyaji game (tanpa dependensi, cukup Node.js) |
+| `manifest.webmanifest`, `sw.js`, `icons/` | PWA: bisa "Install / Tambahkan ke layar utama" & jalan offline |
+| `store.js`, `topup.js` | Dompet Baut / Baut Emas, spin, hadiah match, top up & voucher (semua di server, data di `data/players.json`) |
+| `TOPUP.md` | Panduan menyalakan sistem top up |
+| `lib/three.min.js` | three.js lokal (unduh dengan `npm run get-three`) agar offline |
+| `capacitor.config.json`, `package.json`, `scripts/` | Persiapan membuat APK |
+
+## 1. Main di browser (HP & PC)
+- Hosting statis apa saja (GitHub Pages, Netlify, dll) → buka `index.html`. Atau `node server.js` lalu buka `http://localhost:8080`.
+- HP: tombol sentuh otomatis. PC: tombol sentuh disembunyikan, pakai keyboard + mouse (WASD, klik kiri tembak, klik kanan scope, Tab/B tas, G lempar, X ganti item lempar).
+- Pengaturan → **Grafis** (Kentang/Rendah/Sedang/Tinggi) dan **Resolusi layar** (50%–Tajam) diatur terpisah untuk HP lemah.
+
+**Layar penuh & landscape (v10.35):** di browser, game meminta layar penuh + landscape pada ketukan pertama (browser mewajibkan ketukan) dan menampilkan layar "Ketuk untuk layar penuh" bila keluar dari layar penuh. Di Android Chrome kunci landscape hanya berlaku saat layar penuh. iPhone/iPad Safari tidak punya API layar penuh untuk halaman web: gunakan "Tambahkan ke layar utama" (PWA) agar penuh.
+
+**v10.88:** **Peta STATIC & jangkauan Gatling Flame Tower.** (1) Tata letak peta (sungai, danau, gunung, gedung, pohon, kontainer) dan ke-8 daerah bernama (Garnisun, Bhayangkara, Flame Tower, Factory, Andromeda, Borneo Village, Cakra, Market) kini selalu sama tiap match: dibangkitkan dari seed tetap `MAPSEED` (dekat `mulb()`). Andromeda selalu di titik yang sama, dst. Yang tetap acak: isi loot (`RL`), pusat zona, jalur pesawat, kendaraan, airdrop. Mode Clash tetap memuat map baru tiap babak. (2) Skin Samurai Merah kini punya **helm samurai (kabuto)** berjambul emas bertanduk dan **topeng samurai (menpō)** hitam bergigi emas (`SKINS.samurai`). Skin eksklusif tidak menampilkan model vest & helm (armor tetap mengurangi damage). (3) Gatling Flame Tower hanya membidik target dalam jarak horizontal = tinggi menara (`FT.rg`, ±35,5 m ke pusat senapan; dulu 105 m). Ubah `rg` di `spTower()` bila ingin jangkauan lain.
+
+**v10.87:** **Fall damage diubah.** Jatuh di bawah 10 m tidak terkena damage. Mulai 10 m = 30 HP, lalu dikali 1,5 setiap naik 8 m (18 m = 45, 26 m = 67,5, 34 m ≈ 101, 42 m ≈ 152, …; batas 900). Konstanta `FALL_MIN/FALL_BASE/FALL_STEP/FALL_MUL` di dekat `fallDmg()`. Pincang >16 m tetap.
+
+**v10.86:** **Login Email (OTP) & Google.** Akun kini bisa dihubungkan ke email agar saldo & skin aman bila data browser terhapus / ganti HP, dan bisa dipakai di banyak perangkat. Layar SKIN → kotak AKUN: kirim kode 6 digit ke email, tombol Google (bila `GOOGLE_CLIENT_ID` diisi), dan KELUAR AKUN. File baru `auth.js` (tanpa dependensi). **Panduan pengaturan SMTP & Google: `AUTH.md`.**
+
+**v10.85:** **Skin eksklusif tinggal satu: SAMURAI MERAH.** (1) Semua skin lama (Cryo, Volt, Inferno, Void, Aurum) dihapus; skin lama di akun dibersihkan otomatis saat server start. (2) Samurai Merah: baju zirah merah, ikat kepala berekor, **katana di punggung (menggantikan tas)**, **aura api emas** + cincin & partikel emas, serta **animasi jalan & lari sendiri**. (3) Hanya lewat **SPIN EMAS = 5 Baut Emas** (`CFG.goldSpinCost` di `store.js`); Spin Baut dihapus; jaminan pity ke-10; bila sudah punya skin, spin ditolak. (4) **Perbaikan reel spin**: hadiah kini berhenti tepat di garis tengah (posisi diukur dari DOM; sebelumnya meleset karena border kartu tidak dihitung).
+
+**v10.84:** **Spin Baut & Spin Emas dipisah, Baut dari match, TOP UP Baut Emas.** (1) Layar SKIN punya 3 tab terpisah: **SPIN BAUT** (reel, peluang & pity sendiri), **SPIN EMAS** (reel, peluang & pity sendiri) dan **TOP UP EMAS**. Peluang tiap hadiah ditampilkan ke pemain (dari `TABLE` di `store.js`). Spin Baut tidak lagi memberi Baut Emas dan skin ganda di Spin Baut hanya dikembalikan dalam Baut: **Baut Emas tidak bisa didapat dari bermain**. (2) **Baut dari match**: pemain di server (online / LAN) mendapat Baut di akhir Battle Royale (ikut, kill, bertahan, juara 1 / top 3 / top 10) dan Clash (ikut, kill, menang / seri), tampil di layar akhir match. Server yang menghitung & memeriksa: waktu match diukur server, sekali per match, kill dibatasi wajar, ada batas per match dan **batas harian** (`CFG.reward` di `store.js`), hadiah ×0,5 bila di room hanya 1 manusia. Offline vs bot & HP = HOST **tidak** memberi Baut (tidak bisa diverifikasi). (3) **Top up Baut Emas** (`topup.js`): paket harga bisa diubah, order & saldo di server, tiga jalur: **manual** (transfer lalu admin `paid <ORDER>`), **Midtrans** otomatis lewat webhook (opsional) dan **voucher** (`voucher 65 0 10`). Semua kredit idempoten (satu order tidak bisa dikreditkan dua kali). Perintah konsol baru: `orders`, `paid`, `cancel`, `voucher`, `vouchers`. Panduan lengkap: **TOPUP.md**. Env baru: `PAY_INFO`, `PAY_CONTACT`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_PROD`, `TRUST_PROXY`, `DATA_DIR`. Cache SW `mr3d-v10-84`.
+
+**v10.83:** **Baut, Baut Emas & Skin Eksklusif.** (1) Mata uang di luar game: **Baut** dan **Baut Emas**, disimpan di server (`data/players.json`), tampil di lobi (pojok kanan atas). Saldo awal 0; **hanya bertambah lewat gift dari server**. (2) **Gift**: ketik di terminal server `gift <ID|nama|*> <baut> <emas> [pesan]` atau `skin <ID|nama|*> <samurai>`, `list` untuk melihat semua akun. Lewat HTTP: `curl -X POST http://HOST:8080/api/admin/gift -d '{"key":"KUNCI_ADMIN","to":"ID","bolts":500,"gold":10,"msg":"hadiah"}'` (kunci admin dicetak saat server start, tersimpan di `data/admin.key`, atau set env `ADMIN_KEY`). ID pemain (6 huruf) tampil di layar SKIN. (3) **SKIN ✨** di lobi: Spin Baut (100) & Spin Emas (5), animasi reel, jaminan pity, skin ganda ditukar saldo. Harga, peluang & pity ada di `store.js` (`CFG`, `TABLE`). (4) **5 skin eksklusif** dengan model 3D tambahan, animasi, glow & partikel: Cryo Wraith, Volt Striker (epic), Inferno Titan, Void Reaper (legendary), Aurum Sovereign (mythic, hanya dari Spin Emas). Hanya hiasan, tidak ikut hitbox. (5) Skin **tidak bisa dijadikan Kode CC** dan **tidak bisa diedit**: Editor Karakter terkunci selama skin aktif, pilih DEFAULT dulu. (6) Spin & kepemilikan dicek di server; skin pemain lain di room hanya tampil bila server memverifikasinya (mode HP = HOST tidak menampilkan skin). Akun = kode rahasia di perangkat; ada tombol SALIN/PULIHKAN KODE AKUN. Cache SW `mr3d-v10-83`.
+
+**v10.82:** **Parasut otomatis terbuka di 100 m** di atas tanah (dulu 200 m). Konstanta `CHUTE_AUTO` di dekat `openChute()`; teks bantuan & HUD terjun bebas ikut memakai angka ini. Cache SW `mr3d-v10-82`.
+
+**v10.81:** **Reload 3× lebih cepat** untuk semua senjata, **kecuali Kar98k dan Bazooka** (tetap normal). Diatur di loop setelah tabel `WP` (`rel` dibagi 3; kecualikan senjata lain lewat daftar `kar`/`bazooka`). Cache SW `mr3d-v10-81`.
+
+**v10.80:** **Animasi aksi & crosshair progres.** (1) **Reload bertahap**: senjata dimiringkan, tangan bebas turun mengambil magasen, magasen masuk (hentakan kecil), lalu menarik slide/bolt; shotgun memasukkan peluru berulang. (2) **Medkit**: kit diambil dari bawah, tangan membalut/menyuntik dengan irama sesuai jenis (Perban cepat, First Aid lambat, Adrenalin ada tusukan di tengah), kepala menunduk, kit ditutup di akhir. (3) **Terjun dari pesawat**: lompat keluar dari tegak lalu telungkup, tangan & kaki berkibar karena angin, miring saat berbelok. (4) **Buka parasut**: tangan meraih tali di punggung, badan tersentak, kaki mengayun lalu berayun tenang; kamera ikut terguncang. (5) **Crosshair**: tanda silang "senjata terhalang tembok" tidak lagi menutupi lingkaran progres **reload / medkit / revive** (saat revive hanya titik kecil agar ring hijau jelas). Fungsi `xhBusy()`, blok "v10.80" di `sync()`. Cache SW `mr3d-v10-80`.
+
+**v10.79:** **Crosshair reaktif.** Crosshair berubah **merah** saat bidikan tepat di badan/kepala musuh (uji yang sama dengan `trace()`: terhalang tembok tidak dihitung, rekan satu tim tidak dihitung, hanya dalam jangkauan senjata). Berlaku untuk crosshair biasa, red-dot (lebih besar & menyala), dan scope biasa (hitam → merah). **Scope IR**: reticle kini **merah gelap**, dan menjadi **merah terang + glow** saat di badan musuh. Ada jeda 130 ms agar tidak berkedip di tepi badan. Fungsi `aimHot()`; warna di `xhair()` dan `drawScope()`. Cache SW `mr3d-v10-79`.
+
+**v10.78:** **Animasi jatuh, mendarat & pincang.** (1) Saat jatuh bebas (>±1,5 m) tangan terangkat mengepak dan kaki menendang. (2) Saat mendarat: badan menekuk (lutut/paha/condong), lengan terbuka, debu di kaki, kamera menunduk & bergetar — makin keras jatuhnya makin dalam & lama (0,35–1 dtk). (3) Jatuh dari **>16 m** membuat pemain/bot **pincang 5–10 dtk**: kecepatan ±50%, tidak bisa sprint, lompatan lebih rendah, gaya jalan miring dengan satu kaki kaku. Atur di `landFx()` / `fallDmg()` (ambang 16 m, durasi `5+min(5,(h-16)*.6)` dtk) dan blok "v10.78" di `sync()`. Cache SW `mr3d-v10-78`.
+
+**v10.77:** **Fall damage**. Jatuh dari tempat tinggi kini melukai: aman sampai 3,5 m, lalu makin tinggi makin sakit (≈23 HP @5 m, 78 @8 m, 160 @12 m, 265 @16 m, 378 @20 m, tewas dari ≥ ±23,5 m pada HP 500). Dihitung dari kecepatan mendarat, menembus armor, muncul notifikasi "Jatuh dari ± N m! -X HP" dan tercatat di kill-feed sebagai "Jatuh dari ketinggian". Lompat biasa, turun tangga, dan pendaratan parasut tidak terkena. Atur di fungsi `fallDmg()` (ambang 3,5 m, rumus 15·d + 0,5·d²). Cache SW `mr3d-v10-77`.
+
+**v10.76:** **Flame Tower** dibuat ulang: menara kini **silinder** (jari-jari 8,4 m, tinggi ±29 m) dengan **tangga spiral di luar** (115 anak tangga @25 cm, ±300° dari pintu masuk selatan sampai atap, dengan pagar). **Pintu/gerbang dihapus** (pintu masuk kompleks selalu terbuka; interior & pintu menara tidak ada lagi). Loot dipindah ke anak tangga (16 titik) dan atap (4 titik); api sudut dipindah ke atap. Fisika: pemain kini tetap "menempel" ke tanah saat turun <0,62 m sehingga tidak terpental dari tangga. Cache SW `mr3d-v10-76`.
+
+**v10.75:** Perbaikan **gedung hilang & pandangan terpotong**. (1) Chunk gedung salah dianggap "benda kecil" (kotak 1×1×1 berradius 0,866 < 0,9) sehingga disembunyikan setelah ±140–340 m dari pusat chunk, padahal kabut baru menutup di 220–2500 m; kini hanya chunk rumput yang dibatasi jarak (`chunked(...,true)`). (2) Uji tampil chunk memakai kotak pembatas asli tiap chunk (dihitung saat dibangun), bukan bola tetap 214 m yang bisa meleset untuk bangunan besar di tepi chunk. (3) `cam.near/far` kini dihitung ulang tiap frame dari satu sumber (`max(Q('cam'), kabut+80)`, atau 1/2600 saat di ketinggian >150 m) sehingga tidak ditimpa `fit()` saat layar diputar/ukuran berubah. Cache service worker dinaikkan ke `mr3d-v10-75`.
+
+**v10.74:** Bot kini bisa **berlari** (kecepatan 8, memakai stamina seperti pemain) saat berpindah tempat, jauh dari musuh (>55 m), di luar zona, atau menghindari bahaya; saat bertarung tetap berjalan. Bot juga **buta terhadap musuh yang terhalang dinding**: musuh hanya dikenali bila garis pandang terbuka (dicek berkala, 4 musuh terdekat dalam 95 m), dengan toleransi ±0,65 dtk saat musuh baru saja bersembunyi. Atur lewat konstanta `BOTSEE` (range, grace).
+
+**v10.73:** Bot tidak lagi terlalu kuat: ada waktu reaksi (±0,5–1,2 dtk) sebelum menembak saat menemukan target baru atau target muncul dari balik tembok, crosshair bot mengejar target dengan lag (bukan langsung menempel), bidikan bergoyang, tembakan per rentetan dengan jeda, dan spread bot lebih besar saat bergerak. Atur kesulitan lewat konstanta `BOT` di `index.html` (react, err, track, thr) — makin besar react/err & makin kecil track = makin mudah.
+
+**v10.71:** **⚡ Peningkat FPS (eksperimental)** di Pengaturan → Grafis (juga di panel Offline). Saat hidup (resolusi layar tidak diubah): bayangan/awan/efek air & post-process Ultra dimatikan, jarak pandang, jarak entitas, loot & asap dikurangi, partikel lebih sedikit, medan lebih kasar (berlaku di match berikutnya), animasi pemain jauh (>50 m) diperbarui bergantian, peta mini lebih jarang digambar. Indikator ⚡ muncul di penghitung FPS.
+
+**v10.70:** Grafis **✨ Ultra** (Pengaturan → Grafis, atau di panel Offline): bayangan 4096 yang diperbarui tiap frame, anti-aliasing MSAA 4x, bloom, god rays matahari, vignette, grain halus & grading filmik, cahaya matahari lebih kontras, jarak pandang/detail medan/partikel lebih jauh, resolusi bawaan Tajam. Berat untuk HP lemah — gabungkan dengan "Resolusi otomatis" atau turunkan Resolusi layar bila patah-patah. Bila perangkat tidak mendukung efek ini, game otomatis kembali ke render biasa.
+
+**v10.69:** Tombol PENGATURAN di lobi kini membuka panel pengaturan yang sama persis dengan di dalam game (Layout, Audio, Sensitivitas, Grafis, kode CoC), termasuk ATUR POSISI TOMBOL: lobi disembunyikan sementara agar tombol bisa digeser, lalu kembali ke pengaturan saat SELESAI. Pengaturan offline (jumlah bot, mode tim) tetap di tombol OFFLINE · VS BOT. Perbaikan musik lobi yang tidak terputar: pemutar sekarang mencoba ulang di setiap sentuhan/klik (touchend, pointerup, click), dan bila streaming gagal (WebView/APK, hosting tanpa Range) otomatis mengunduh file lalu memutarnya dari blob. Cache service worker dinaikkan agar versi lama terganti.
+
+**v10.68:** Lagu lobi dipilih manual: tombol ♫ di kanan atas lobi membuka daftar lagu (dari `music/lobby/tracks.json`); lagu terpilih diputar terus (loop) dan diingat. Tidak ada lagi ganti lagu otomatis/acak.
+
+**v10.67:** Clash tidak lagi punya layar/tab terpisah. Di lobi, panel kiri-bawah punya pemilih mode ◀ BATTLE ROYALE / CLASH ▶ (pilihan tersimpan): tombol PLAY online, LAN, HP=HOST dan OFFLINE (vs bot) sama untuk kedua mode; tombol ukuran tim memilih Solo(1v1)/Duo/Trio/Squad.
+
+**v10.66:** Musik lobi "Just Launched" (folder `music/lobby/`). Tombol 🎵 (hidup/mati) & ⏭ (lagu berikut) di kanan atas lobi; slider "Musik lobi" di Pengaturan → AUDIO; musik otomatis berhenti saat main. Menambah lagu: taruh file di `music/lobby/` lalu tambah 1 baris di `music/lobby/tracks.json` (lihat `music/README.txt`). Karakter di lobi bisa diputar dengan menyeret (kembali sendiri setelah ±3 dtk); ketuk tetap memicu animasi. Server mendukung HTTP Range untuk audio.
+
+**v10.65:** Peta mini punya 2 mode (Pengaturan → LAYOUT, juga ada di menu jeda): *Kunci di utara* atau *Ikuti arah pemain* (peta berputar, arah hadap selalu ke atas, label tetap tegak). Menekan peta mini tetap membuka peta besar yang selalu utara di atas. Tanda lokasi lewat peta mini ikut menyesuaikan rotasi.
+
+**v10.64:** map utama kini PULAU: tepi peta berubah jadi pantai berpasir + laut (garis pantai bergelombang, beda tiap match), di luar peta hanya ada air sejauh mata memandang (terlihat dari pesawat). Rumah/pohon/jembatan tidak dibangun di laut. Clash tetap arena kecil.
+
+**v10.63:** angka damage headshot berwarna merah.
+
+**v10.62:** darah layar kini bercak realistis (tanpa goresan panjang) dan berada di bawah HUD & tombol; angka damage tiap peluru tampil sendiri dan menumpuk ke atas saat rush.
+
+**v10.61:** angka damage melayang di atas musuh (putih badan, kuning headshot, merah kill) menggantikan teks di tengah layar; darah di layar hanya di pinggiran dengan 4 model bercak (bulat+tetesan, percikan, goresan, bintang).
+
+**v10.60:** ikon senjata kini dibuat otomatis dari data model 3D (tampak samping), jadi selalu sama dengan modelnya.
+
+**v10.59:** puncak gunung tidak lagi bersalju (batu cokelat).
+
+**v10.58:** hijau kaki gunung disamakan dengan hijau tanah (sebelumnya lebih terang).
+
+**v10.57:** objek jauh dioptimalkan — chunk di luar ±230 m tidak lagi menggambar/menerima bayangan, dan benda kecil (semak, batu kecil, dll.) di chunk yang jauh disembunyikan. Tidak ada perubahan visual di dekat pemain (bayangan memang hanya ±70 m).
+
+**v10.56:** kabut dihilangkan — langit/medan jernih sampai jauh, hanya 18% terjauh yang memudar halus (menyamarkan objek yang muncul); kabut asap smoke tetap ada.
+
+**v10.55:** menghidupkan rekan (revive) kini 2 detik (sebelumnya 5). Slot Medkit hanya dipakai lewat tombol MEDKIT (PC: H); tombol TEMBAK menembak dengan senjata yang dipegang dan melepas medkit.
+
+**v10.54 — Toko Clash:** tiap babak Clash diawali TOKO ±25 dtk; pemain dikurung di kandang persegi panjang (18×12 m, tidak bisa menembak/ditembak), mulai dengan pistol + 2 perban lalu membeli senjata, vest/helm, obat & item lempar memakai koin. Koin awal 3000; tiap babak semua +1800, tim menang +1500, MVP (kill terbanyak) +1000; sisa koin terbawa. Bot ikut membeli.
+
+**v10.53:** pesawat utama terbang di **1000 m**; parasut **otomatis terbuka di 200 m** di atas tanah; sudut bidik atas/bawah tidak lagi dibatasi ±34° (kini hampir 90°); Jump Master yang ditunjuk selalu memegang kendali penuh parasutnya sendiri.
+
+**Perbaikan (v10.52):** *Clash Solo* kini mode **1 vs 1** (2 pemain, 13 babak) dan menu Pengaturan bisa di-scroll sampai paling atas (tab Sensitivitas tidak lagi terpotong).
+
+**Pengaturan bertab (v10.51):** menu Pengaturan dipisah jadi 4 tab. **Layout** (ukuran, transparansi, posisi tombol, kode CoC), **Audio** (volume utama, tembakan & ledakan, langkah kaki, peringatan & efek kill, pengumuman kill + tombol TES SUARA), **Sensitivitas** dan **Grafis** (warna darah, kualitas, resolusi, FPS). Sensitivitas dipecah lagi: *Kamera* (umum, horizontal, vertikal), *Membidik & scope* (tanpa scope, 2x, 4x, 6x-8x, 16x; pengali tambahan di atas sensitivitas umum yang sudah mengikuti zoom), *Saat menembak* (jari di tombol TEMBAK / tombol mouse ditahan) dan *Mouse (PC)*. Semua nilai tersimpan otomatis; tombol RESET SENSITIVITAS mengembalikan semuanya ke 100%.
+
+**Jump Master (v10.50, mode Duo/Trio/Squad):** di pesawat, satu anggota tiap tim ditunjuk acak (hasilnya sama di semua perangkat karena memakai seed match). Saat Jump Master terjun, anggota tim yang masih mengikuti ikut terjun otomatis, lalu di udara mengikuti arah dan membuka parasut bersamanya. Tombol **BERHENTI IKUTI** (PC: `J`) = turun sendiri (menekan LOMPAT lebih dulu juga berarti turun sendiri); di udara bisa **IKUTI LAGI** selama Jump Master masih melayang. Jump Master bisa menekan **Serahkan ke …** (PC: `K`, ke rekan berikutnya) selama masih di pesawat. Bot selalu mengikuti Jump Master timnya. Tidak berlaku di Solo dan Clash.
+
+## 2. Mode LAN (tanpa internet)
+1. Di satu perangkat (PC/laptop, atau HP dengan Termux: `pkg install nodejs`): `node server.js`
+2. Layar akan menampilkan alamat seperti `http://192.168.1.10:8080`.
+3. Semua pemain (satu WiFi / hotspot) membuka alamat itu di browser → **MODE LAN** (IP terisi otomatis) → **MASUK ROOM** dengan kode room yang sama.
+4. Pemain pertama jadi host: pilih **Mode tim** (Solo/Duo/Squad) & total peserta → **MULAI MATCH**. Sisa slot diisi bot.
+- Catatan: halaman **HTTPS** tidak boleh terhubung ke `ws://` lokal. Untuk LAN buka lewat `http://IP:8080` atau pakai APK.
+- Firewall PC harus mengizinkan port 8080.
+
+## 2b. HP = HOST (tanpa server, tanpa komputer)
+Tombol **HP = HOST (TANPA SERVER)** di menu. Satu HP menjadi host (lobi, bot, zona jalan di HP itu), HP lain tersambung langsung lewat WebRTC.
+1. Host: isi nama → **JADI HOST** → **TAMBAH PEMAIN** → kirim *kode undangan* ke teman (chat, Nearby Share, dll).
+2. Teman: **GABUNG** → tempel kode undangan → **BUAT KODE BALASAN** → kirim balik ke host.
+3. Host: tempel kode balasan → **SAMBUNGKAN**. Ulangi untuk tiap teman. Lalu pilih mode & **MULAI MATCH**.
+- Semua HP sebaiknya satu WiFi/hotspot (boleh hotspot dari HP host). Kode hanya perlu dikirim sekali di awal.
+- Kalau host keluar, room bubar (tidak ada pemindahan host). Ideal untuk 2-8 pemain.
+- Jika sambungan gagal: jaringan dengan "client isolation" (sebagian WiFi publik/kantor) memblokir antar-perangkat; pakai hotspot HP.
+
+## 3. Membuat APK (Capacitor)
+Butuh Node.js 20+, Android Studio (SDK + JDK 17+).
+```bash
+npm install
+npm run get-three          # unduh three.js agar APK jalan offline
+npm run android:add        # sekali saja, membuat folder android/
+npm run android:sync       # salin game ke www/ lalu sync
+npm run android:open       # buka Android Studio → Build > Build APK(s)
+```
+Atau tanpa Android Studio: `cd android && ./gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+**Layar penuh & landscape terkunci di APK sudah otomatis**: `npm run android:sync` menjalankan `scripts/patch-android.js` yang memasang `sensorLandscape` di AndroidManifest dan layar penuh imersif di `MainActivity.java` (belum diuji build di sini; kalau Gradle error, hapus `MainActivity.java` hasil patch dan pakai cara manual di bawah).
+
+Cara manual (jika tidak memakai skrip): edit `android/app/src/main/AndroidManifest.xml` pada tag `<activity ...>`:
+```xml
+android:screenOrientation="sensorLandscape"
+```
+(`capacitor.config.json` sudah mengatur `androidScheme: http` + `cleartext: true` supaya APK bisa terhubung ke server LAN `ws://`.)
+
+Opsional layar penuh imersif: di `MainActivity.java` tambahkan di `onCreate` setelah `super.onCreate(...)`:
+```java
+getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+```
+Di APK, **MODE LAN**: isi IP perangkat host (mis. `192.168.1.10`), port 8080 otomatis.
+
+Alternatif tanpa Android Studio: host folder ini di HTTPS lalu pakai PWABuilder (TWA). Mode LAN tidak jalan di cara ini, karena HTTPS memblokir `ws://`.
+
+## HP = HOST dengan QR (offline)
+Kode undangan/balasan kini ringkas (~150 karakter, awalan `MR2`) dan ditampilkan sebagai QR.
+1. Host: **JADI HOST** → **TAMBAH PEMAIN** → muncul QR undangan.
+2. Teman: **GABUNG** → **SCAN QR UNDANGAN** → otomatis muncul QR balasan.
+3. Host: **SCAN QR BALASAN** → tersambung. Ulangi tiap teman.
+- Kamera langsung butuh HTTPS / file lokal. Di `http://IP:8080` kamera diblokir browser; pakai tombol **FOTO QR** (ambil foto QR dengan kamera HP) atau tempel kode teks.
+- three.js, pembuat QR & pembaca QR sudah tertanam di index.html: tidak butuh internet sama sekali.
+
+## v10.89 — Dua map
+- Peta lama sekarang bernama **Green Island**. Map baru **Vivid**: kota di satu pulau besar, jalan berkelok organik, sungai + jembatan, taman, pelabuhan, dan 7 pulau kecil di luar pulau utama.
+- Pilih map lewat tombol **MAP** di lobi. Di mabar, **host** yang menentukan map (server meneruskan field `map` pada pesan `start`). Clash tetap memakai arena kecil.
+- Vivid memakai 8 bangunan spesial sendiri (Armada, Hospital, Skyline, Terminal, Mall, Town Hall, TV Tower, Station) dan jaringan jalan berhierarki: bulevar pantai, jalan lingkar, avenue radial, lalu jalan lingkungan & gang yang selalu tersambung.
+- Skyline di Vivid tidak memiliki Gatling (hanya menara tangga spiral dengan loot di anak tangga dan atap). Gatling tetap ada di Flame Tower Green Island.
+
+## v10.89.5 — Terlempar terlihat semua orang + Ban bocor
+- **Animasi terlempar** (salto di udara, mendarat, tergeletak, bangkit) kini ikut disiarkan lewat snapshot pemain/bot (`tn/tf/tq`), jadi pemain lain di sekitar ikut melihatnya. Tidak ada perubahan pada `server.js`.
+- **Ban bocor** untuk Motor (2 ban) dan Jeep (4 ban). Peluru yang mengenai area roda membocorkan ban itu (1 tembakan). Dampak: kecepatan maks & akselerasi turun, hambatan naik, setir kurang responsif bila ban depan bocor, kendaraan menarik ke sisi ban bocor (Jeep), bergoyang (terutama Motor), bodi miring, roda gepeng, percikan api di velg, layar sedikit bergetar.
+- **HUD ban** (kiri bawah, bisa digeser di editor layout): gambar ban hijau = normal, merah berkedip = bocor. Tampil untuk pengemudi maupun penumpang.
+- Jaringan: pesan baru `vt` (id kendaraan + indeks ban) disiarkan ke semua pemain, dan status ban ikut di pesan `vs` (indeks ke-8 = bitmask ban bocor) sehingga pemain yang terlambat tetap melihat kondisi yang sama. Perahu tidak punya ban.
+
+## v10.89.6 — Matchmaking otomatis (Online)
+- Mode **Online** sekarang punya tombol **CARI MATCH**: pilih mode (Battle Royale / Clash 1v1–4v4), tim & map, lalu server otomatis mengumpulkan pemain tanpa perlu masuk room. Layar antrean menampilkan jumlah pemain dan estimasi waktu.
+- Antrean dipisah per (mode, ukuran tim, map). Match mulai **langsung** bila penuh (Battle Royale 84 peserta; Clash 2 × ukuran tim), atau **setelah 10 detik** sejak pemain terlama menunggu: kekurangan pemain diganti **bot** (dijalankan host, sama seperti room biasa).
+- Konstanta di `server.js`: `MM_WAIT` (10000 ms) dan `MM_BR_TOTAL` (84).
+- Pesan baru: klien→server `mm` (mulai antre) / `mmc` (batal); server→klien `mmq` (n, cap, est, el). Saat match terbentuk server mengirim `joined` lalu `start` (kini membawa field `cl`).
+- **ROOM TEMAN** (kode room) tetap ada untuk main dengan teman; **Mode LAN** tidak berubah.

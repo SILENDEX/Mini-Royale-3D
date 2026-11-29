@@ -1,0 +1,26 @@
+# Fly.io:  fly launch --no-deploy --copy-config ; fly volumes create mr_data --size 1
+#          fly secrets set ADMIN_PASSWORD='sandi-kamu' ; fly deploy
+app = "mini-royale-server"
+primary_region = "sin"
+
+[build]
+
+[env]
+  PORT = "8080"
+  DATA_DIR = "/data"
+  TRUST_PROXY = "1"
+
+[mounts]
+  source = "mr_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  [[http_service.checks]]
+    path = "/health"
+    interval = "30s"
+    timeout = "3s"

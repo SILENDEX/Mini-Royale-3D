@@ -1,0 +1,17 @@
+# VPS tanpa Docker: salin folder server ke /opt/mini-royale, lalu
+#   sudo cp deploy/mini-royale.service /etc/systemd/system/ && sudo systemctl enable --now mini-royale
+[Unit]
+Description=Mini Royale 3D server
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/opt/mini-royale
+Environment=PORT=8080 DATA_DIR=/var/lib/mini-royale TRUST_PROXY=1
+EnvironmentFile=/etc/mini-royale.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+StateDirectory=mini-royale
+
+[Install]
+WantedBy=multi-user.target

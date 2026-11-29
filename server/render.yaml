@@ -1,0 +1,12 @@
+# Render.com (Blueprint). Butuh plan berbayar agar disk persisten tidak hilang.
+services:
+  - type: web
+    name: mini-royale-server
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    disk: { name: mr-data, mountPath: /data, sizeGB: 1 }
+    envVars:
+      - { key: DATA_DIR, value: /data }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: ADMIN_PASSWORD, sync: false }   # isi di dashboard Render

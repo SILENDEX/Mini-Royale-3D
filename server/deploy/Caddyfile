@@ -1,0 +1,4 @@
+# HTTPS otomatis + WebSocket (wss) untuk VPS:  caddy run --config Caddyfile
+game.contoh.com {
+	reverse_proxy 127.0.0.1:8080
+}
