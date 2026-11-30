@@ -39,6 +39,30 @@ Tombol "Sign in with Google" otomatis muncul di layar SKIN → AKUN. Server memv
 - Di game versi APK (Capacitor), tombol web Google sering tidak jalan; pakai login email di APK, atau tambahkan plugin Google Sign-In native.
 - Saat consent screen masih "Testing", hanya email yang kamu daftarkan sebagai test user yang bisa masuk; klik **Publish app** agar semua orang bisa.
 
+## Google Login — jawaban singkat: URL apa yang dimasukkan?
+**Alamat server (API) TIDAK dimasukkan ke Google.** Yang dimasukkan ke Google Cloud Console adalah alamat **halaman game** tempat tombol Google ditampilkan (*Authorized JavaScript origins*), tanpa path dan tanpa `/` di akhir.
+
+| Situasi | Isi di "Authorized JavaScript origins" |
+|---|---|
+| Game dihosting terpisah (Netlify / GitHub Pages / Cloudflare Pages, build dengan `SERVER_URL=https://server-kamu npm run build:www`) | alamat hosting game itu, mis. `https://game.domainmu.com` |
+| Game disajikan server sendiri (`GAME_DIR=...` diisi) | alamat server itu, mis. `https://mr-server.fly.dev` |
+| Uji di komputer sendiri | `http://localhost:8080` |
+
+- **Authorized redirect URIs: kosongkan.** Tombol ini memakai Google Identity Services (ID token), tidak memakai redirect.
+- **Client ID** (bukan Client Secret) cukup dipasang **di server** sebagai env `GOOGLE_CLIENT_ID`; klien mengambilnya otomatis dari server. Tidak perlu diubah di `index.html`.
+- Langkah di server: Fly `fly secrets set GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com`; Docker/VPS tambahkan di `.env`; Render di tab Environment. Restart server, lalu cek terminal admin `status` → `Google: aktif`.
+- Perubahan di Google Console bisa butuh beberapa menit sampai ±1 jam untuk berlaku.
+
+## Login Google di APK / EXE
+Tombol Google memakai skrip web Google (GSI) dan hanya jalan bila halaman game dibuka dari alamat `https://domain-kamu` yang terdaftar di **Authorized JavaScript origins**. Artinya: **versi web / PWA** (hosting statis di domain HTTPS) berjalan normal. Di **APK** (Capacitor) dan **EXE/Linux** (Electron) halaman dimuat dari `https://localhost` / `file://`, jadi tombol Google biasanya tidak muncul; pemain di sana memakai **login email (kode OTP)** dengan akun yang sama (email yang sama = akun yang sama).
+
+## Foto profil
+- Pilih salah satu dari 24 logo: `profile/avatar {tok, av}` (av 0..23).
+- **Unggah foto sendiri** (v10.93): klien memotong persegi (geser + zoom) dan mengecilkan ke JPEG 160×160, lalu mengirim `profile/photo {tok, img}` (`img` = base64 JPEG, maks 40 KB; `null` = hapus). Server hanya menerima JPEG, menyimpannya di `DATA_DIR/avatars/<ID>.jpg` (ikut volume persisten), dan menyajikannya di `GET /avatar/<ID>/<versi>.jpg`.
+- Foto tampil di lobi, pengaturan akun, daftar teman, permintaan & undangan.
+- Moderasi: di terminal admin ketik `avatar-reset <ID>` untuk menghapus foto pemain.
+- Mengetuk foto di pojok kanan atas lobi membuka **Pengaturan Akun** (foto, nama, ID, login email/Google, keluar akun).
+
 ## Di belakang proxy (Nginx / Cloudflare)
 Set `TRUST_PROXY=1` agar batas laju per-IP memakai IP asli pemain.
 

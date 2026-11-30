@@ -57,6 +57,7 @@ function makeRunner(ctx) {
     '  skin <ID|nama|*> <' + store.SKINS.map(s => s.id).join('|') + '>   beri skin',
     '  orders | paid <ORDER> | cancel <ORDER>   top up manual',
     '  voucher <emas> [baut] [jumlah] [catatan] | vouchers [all]',
+    '  avatar-reset <ID>                        hapus foto profil unggahan pemain (kembali ke logo)',
     '  key                                      tampilkan kunci admin API HTTP',
     '  clear | logout | help'
   ].join('\n');
@@ -66,6 +67,7 @@ function makeRunner(ctx) {
     if (!c) return '';
     if (c === 'help' || c === '?') out(HELP);
     else if (c === 'status') out(ctx.status());
+    else if (c === 'avatar-reset') out(store.clearPhotoById(p[1]) ? 'OK: foto profil ' + String(p[1]).toUpperCase() + ' dihapus' : '! ID tidak ditemukan');
     else if (c === 'key') out('Kunci admin: ' + store.initAdmin());
     else if (c === 'gift') {
       const r = store.gift({ to: p[1], bolts: p[2], gold: p[3], msg: p.slice(4).join(' ') });

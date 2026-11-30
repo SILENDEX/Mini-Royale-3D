@@ -1,10 +1,11 @@
 // Pembungkus desktop (Windows .exe / Linux AppImage & .deb). Game dimuat dari folder www/ lewat skema app://
-// (konteks aman: kamera untuk scan QR & pointer lock jalan). Server online diatur saat build (SERVER_URL).
-const { app, BrowserWindow, protocol, net, session, Menu, shell } = require('electron');
+// Skema ini sengaja TIDAK 'secure' agar game boleh tersambung ke ws://IP-LAN (mode LAN / hotspot). Server online diatur saat build (SERVER_URL).
+const { app, BrowserWindow, protocol, net, session, Menu, shell, ipcMain } = require('electron');
 const path = require('path'), { pathToFileURL } = require('url');
 const WWW = path.join(__dirname, '..', 'www');
+const { startRelay } = require('../lan/lan-relay.js');
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (process.platform === 'linux' && process.env.APPIMAGE) app.commandLine.appendSwitch('no-sandbox');   // AppImage tanpa chrome-sandbox yang setuid
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -13,7 +14,7 @@ let win;
 function create() {
   win = new BrowserWindow({
     width: 1280, height: 720, minWidth: 800, minHeight: 480, backgroundColor: '#0e131a', autoHideMenuBar: true, fullscreen: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
   });
   Menu.setApplicationMenu(null);
   win.loadURL('app://game/index.html');
@@ -32,7 +33,19 @@ app.whenReady().then(() => {
     if (fp !== WWW && !fp.startsWith(WWW + path.sep)) return new Response('forbidden', { status: 403 });
     return net.fetch(pathToFileURL(fp).toString());
   });
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'fullscreen' || perm === 'pointerLock'));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'fullscreen' || perm === 'pointerLock'));
   create();
 });
+// ---- host LAN di dalam aplikasi (tombol JADI HOST) ----
+let relay = null;
+const stopRelay = () => { if (relay) { relay.stop(); relay = null; } };
+ipcMain.handle('lan:start', async (e, port) => {
+  stopRelay();
+  try { relay = await startRelay(+port || 8080); }
+  catch (err) { try { relay = await startRelay(0); } catch (e2) { return { err: String(e2 && e2.message || e2) }; } }
+  return { port: relay.port, ips: relay.ips() };
+});
+ipcMain.handle('lan:ips', () => ({ ips: require('../lan/lan-relay.js').ips() }));
+ipcMain.handle('lan:stop', () => { stopRelay(); return 1; });
+app.on('before-quit', stopRelay);
 app.on('window-all-closed', () => app.quit());

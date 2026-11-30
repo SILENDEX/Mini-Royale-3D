@@ -26,6 +26,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle savedInstanceState) {
+    registerPlugin(LanHostPlugin.class);
     super.onCreate(savedInstanceState);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     if (Build.VERSION.SDK_INT >= 28) {
@@ -49,3 +50,10 @@ public class MainActivity extends BridgeActivity {
 }
 `);
 console.log('MainActivity.java: layar penuh imersif dipasang.');
+
+// 3) Plugin native LAN host (relay Java murni): HP bisa jadi host tanpa server / PC
+for(const f of['LanRelay.java','LanHostPlugin.java']){
+  const src=fs.readFileSync(path.join(R,'android-plugin',f),'utf8').replace(/^package [\w.]+;/m,'package '+cfg.appId+';');
+  fs.writeFileSync(path.join(dir,f),src);
+}
+console.log('LanHost plugin dipasang (LanRelay.java, LanHostPlugin.java).');

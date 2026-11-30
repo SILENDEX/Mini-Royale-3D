@@ -30,7 +30,7 @@
     "appId": "com.minimroyale.game3d",
     "productName": "Mini Royale 3D",
     "asar": false,
-    "files": ["electron/**", "www/**", "package.json"],
+    "files": ["electron/**", "lan/**", "www/**", "package.json"],
     "directories": { "output": "dist", "buildResources": "build" },
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }], "icon": "build/icon.png" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },

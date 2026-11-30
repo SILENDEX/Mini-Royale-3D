@@ -86,11 +86,40 @@ function get(tok, name, create) {
   return a;
 }
 function view(a, drain) {
-  const o = { id: a.id, email: maskEmail(a.email), name: a.name, bolts: a.bolts, gold: a.gold, skins: Object.keys(a.skins), equip: a.equip, pityB: a.pityB, pityG: a.pityG, inbox: a.inbox.slice(), earnToday: earnToday(a), earnCap: CFG.reward.dailyCap };
+  const o = { id: a.id, av: avOf(a), pic: a.pic | 0, email: maskEmail(a.email), name: a.name, bolts: a.bolts, gold: a.gold, skins: Object.keys(a.skins), equip: a.equip, pityB: a.pityB, pityG: a.pityG, inbox: a.inbox.slice(), earnToday: earnToday(a), earnCap: CFG.reward.dailyCap };
   if (drain && a.inbox.length) { a.inbox = []; save(); }
   return o;
 }
 function maskEmail(e) { if (!e) return ''; const [u, d] = e.split('@'); return u.slice(0, 2) + '***@' + d; }
+// ---- foto profil (logo): nomor 0..AVN-1; default ditentukan dari ID akun agar tiap pemain langsung punya logo ----
+const AVN = 24;   // harus sama dengan jumlah logo di index.html (AVE)
+const avOf = a => Number.isInteger(a.av) && a.av >= 0 && a.av < AVN ? a.av : [...String(a.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AVN;
+function setAvatar(tok, av) {
+  const a = get(tok, null, false); if (!a) return { err: 'Akun belum terdaftar' };
+  av = Number(av); if (!Number.isInteger(av) || av < 0 || av >= AVN) return { err: 'Foto profil tidak valid' };
+  a.av = av; save(); return { ok: 1, me: view(a, false) };
+}
+// ---- foto profil unggahan: JPEG kecil (klien memotong & mengecilkan ke 160x160), disimpan sebagai berkas di DATA_DIR/avatars ----
+const PIC_DIR = path.join(DIR, 'avatars'), PIC_MAX = 40 * 1024;
+const picFile = id => /^[A-Z0-9]{6}$/.test(String(id)) ? path.join(PIC_DIR, id + '.jpg') : null;
+function setPhoto(tok, b64) {
+  const a = get(tok, null, false); if (!a) return { err: 'Akun belum terdaftar' };
+  const f = picFile(a.id);
+  if (b64 === null || b64 === '' || b64 === undefined) {                       // hapus foto unggahan -> kembali ke logo
+    try { fs.unlinkSync(f); } catch (e) { }
+    a.pic = 0; save(); return { ok: 1, me: view(a, false) };
+  }
+  if (typeof b64 !== 'string' || b64.length > PIC_MAX * 1.4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return { err: 'Gambar tidak valid atau terlalu besar' };
+  const buf = Buffer.from(b64, 'base64');
+  if (buf.length < 200 || buf.length > PIC_MAX) return { err: 'Ukuran gambar harus di bawah ' + (PIC_MAX >> 10) + ' KB' };
+  if (!(buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) || !(buf[buf.length - 2] === 0xFF && buf[buf.length - 1] === 0xD9)) return { err: 'Hanya gambar JPEG yang diterima' };
+  try { fs.mkdirSync(PIC_DIR, { recursive: true }); fs.writeFileSync(f + '.tmp', buf); fs.renameSync(f + '.tmp', f); }
+  catch (e) { console.error('Gagal menyimpan foto:', e.message); return { err: 'Gagal menyimpan foto' }; }
+  a.pic = (Date.now() % 2000000000) + 1; save(); return { ok: 1, me: view(a, false) };
+}
+// dipakai GET /avatar/<ID>/<versi>.jpg di server.js
+function photoOf(id) { const k = idIdx.get(String(id || '').toUpperCase()); const a = k && db.acc[k]; if (!a || !a.pic) return null; const f = picFile(a.id); try { return fs.readFileSync(f); } catch (e) { return null; } }
+function clearPhotoById(id) { const k = idIdx.get(String(id || '').toUpperCase()); const a = k && db.acc[k]; if (!a) return false; try { fs.unlinkSync(picFile(a.id)); } catch (e) { } a.pic = 0; save(); return true; }
 const catalog = () => SKINS.map(s => ({ id: s.id, n: s.n, r: s.r, d: s.d }));
 // peluang ditampilkan ke pemain (transparan) — dihitung dari TABLE
 function odds(box) {
@@ -234,4 +263,5 @@ function gift(o) {
 const listAll = () => Object.values(db.acc).map(a => ({ id: a.id, name: a.name, bolts: a.bolts, gold: a.gold, skins: Object.keys(a.skins), equip: a.equip, spins: a.spins, seen: a.seen }));
 
 load();
-module.exports = { CFG, SKINS, login, logout, normEmail, me, spin, equip, equippedFor, gift, listAll, initAdmin, checkKey, flush, matchReward, credit, get, find, save, note, int, db, logL };
+const byId = id => { const k = idIdx.get(String(id || '').trim().toUpperCase()); return k ? db.acc[k] : null; };
+module.exports = { avOf, setAvatar, setPhoto, photoOf, clearPhotoById, AVN, byId, CFG, SKINS, login, logout, normEmail, me, spin, equip, equippedFor, gift, listAll, initAdmin, checkKey, flush, matchReward, credit, get, find, save, note, int, db, logL };

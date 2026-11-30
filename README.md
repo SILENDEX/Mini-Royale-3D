@@ -24,6 +24,8 @@ Pilih satu cara (semuanya butuh HTTPS agar klien memakai `wss://`; Fly/Render me
 | Render | sambungkan repo, pakai `server/render.yaml` (disk persisten butuh plan berbayar) |
 | VPS tanpa Docker | `deploy/mini-royale.service` + `deploy/Caddyfile` (HTTPS otomatis) |
 
+Deploy otomatis lewat GitHub Actions (Fly.io atau VPS Docker): lihat `server/DEPLOY-GITHUB.md`.
+
 Penting:
 - **Data pemain (saldo, skin, order)** ada di `DATA_DIR` (`/data`). Wajib di volume/disk persisten, kalau tidak hilang tiap restart.
 - Env opsional: `PAY_INFO`, `PAY_CONTACT`, `MIDTRANS_SERVER_KEY`, `SMTP_*`, `GOOGLE_CLIENT_ID` (lihat `server/TOPUP.md`, `server/AUTH.md`).
@@ -48,4 +50,20 @@ Alamat server dimasukkan saat build (`SERVER_URL`), jadi pemain langsung tersamb
 - Coba cepat di desktop: `npm run start`
 
 APK yang dihasilkan adalah **debug** (bisa dipasang langsung). Untuk Play Store perlu keystore & build release.
+## 3. Teman (butuh server online)
+
+Di lobi: **TEMAN** → ID kamu ada di atas (bagikan ke teman). Isi ID teman → TAMBAH; dia menerima di layar TEMAN. Daftar teman menampilkan status;
+**GABUNG** masuk ke room teman, **UNDANG** mengirim undangan (muncul sebagai notifikasi di TEMAN-nya). **BUAT ROOM** / kode room juga di sini, terpisah dari PLAY (PLAY = langsung matchmaking).
+Daftar teman tersimpan di `DATA_DIR` bersama data akun. **Foto profil** (24 logo atau foto unggahan sendiri) diganti lewat **Pengaturan Akun**: ketuk foto di pojok kanan atas lobi atau di layar TEMAN; tampil di daftar teman & undangan. Status online diperbarui tiap ±8 detik saat pemain di lobi/room.
+
+## 4. Mode LAN (tanpa server, tanpa WebRTC)
+
+1. Satu pemain (host) menyalakan **hotspot** (atau semua perangkat satu WiFi).
+2. Host: di lobi tekan **LAN** → **JADI HOST**. IP tampil di layar (ketuk untuk memperbarui setelah hotspot menyala).
+3. Teman: **LAN** → isi IP host → **GABUNG**. Host menekan MULAI; kekurangan pemain diisi bot.
+
+JADI HOST hanya ada di aplikasi (APK, EXE, Linux). PC tanpa aplikasi bisa jadi host dengan `node client/lan/lan-relay.js`.
+HP lain yang hanya GABUNG cukup memakai aplikasi yang sama. Relay LAN tidak mengurus Baut/hadiah (itu hanya server online).
+Tidak diuji di perangkat nyata: plugin Android dan Electron (relay Node & Java diuji dengan klien WebSocket yang sama, dan alur host/gabung diuji di Chrome).
+
 Riwayat versi game ada di `client/GAME-CHANGELOG.md`.

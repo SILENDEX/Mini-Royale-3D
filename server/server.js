@@ -17,7 +17,7 @@ function allowed(rel) {
     /^(icons|lib)\/[\w.\-]+$/.test(rel) || /^music\/lobby\/[\w.\-]+$/.test(rel);
 }
 // ---------- API dompet / spin / gift (lihat store.js) ----------
-const store = require('./store'), topup = require('./topup'), auth = require('./auth'), term = require('./term');
+const store = require('./store'), topup = require('./topup'), auth = require('./auth'), term = require('./term'), friends = require('./friends');
 const ADMIN_KEY = store.initAdmin();
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';   // set 1 bila di belakang Nginx / Cloudflare / hosting dengan reverse proxy
 const clientIp = req => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
@@ -35,9 +35,9 @@ function jsonOut(res, code, obj) {
 function api(req, res, name) {
   if (req.method === 'OPTIONS') return jsonOut(res, 204, {});
   if (req.method !== 'POST') return jsonOut(res, 405, { err: 'Gunakan POST' });
-  const ip = clientIp(req), hook = name === 'pay/midtrans';
+  const ip = clientIp(req), hook = name === 'pay/midtrans', pic = name === 'profile/photo';
   if (!hook && limited(ip, 'all', 120)) return jsonOut(res, 429, { err: 'Terlalu banyak permintaan, tunggu sebentar' });
-  let body = '', big = false; const LIM = hook ? 65536 : 4096;
+  let body = '', big = false; const LIM = hook ? 65536 : pic ? 61440 : 4096;
   req.on('data', d => { body += d; if (body.length > LIM) { big = true; req.destroy(); } });
   req.on('end', () => {
     if (big) return;
@@ -54,6 +54,16 @@ function api(req, res, name) {
       else if (name === 'logout') r = store.logout(m.tok);
       else if (name === 'spin') r = limited(ip, 'spin', 40) ? { err: 'Spin terlalu cepat' } : store.spin(m.tok, m.box);
       else if (name === 'equip') r = store.equip(m.tok, m.skin);
+      else if (name === 'profile/photo') r = limited(ip, 'ph', 10) ? { err: 'Terlalu cepat, tunggu sebentar' } : store.setPhoto(m.tok, m.img);
+      else if (name === 'profile/avatar') r = limited(ip, 'av', 30) ? { err: 'Terlalu cepat, tunggu sebentar' } : store.setAvatar(m.tok, m.av);
+      // ---- teman ----
+      else if (name === 'friends') r = limited(ip, 'fp', 90) ? { err: 'Terlalu cepat' } : friends.poll(m.tok, allConns);
+      else if (name === 'friend/add') r = limited(ip, 'fa', 20) ? { err: 'Terlalu banyak permintaan, tunggu sebentar' } : friends.add(m.tok, m.id);
+      else if (name === 'friend/accept') r = friends.accept(m.tok, m.id);
+      else if (name === 'friend/reject') r = friends.reject(m.tok, m.id);
+      else if (name === 'friend/remove') r = friends.remove(m.tok, m.id);
+      else if (name === 'friend/invite') r = limited(ip, 'fi', 40) ? { err: 'Terlalu cepat' } : friends.invite(m.tok, m.id, allConns);
+      else if (name === 'friend/decline') r = friends.declineInvite(m.tok, m.from);
       // ---- top up Baut Emas ----
       else if (name === 'shop') r = topup.shop(m.tok);
       else if (name === 'topup/create') r = limited(ip, 'tu', 10) ? { err: 'Terlalu cepat, tunggu sebentar' } : topup.create(m.tok, String(m.pack || ''), m.method);
@@ -76,8 +86,17 @@ function api(req, res, name) {
 }
 
 const server = http.createServer((req, res) => {
-  let u = decodeURIComponent((req.url || '/').split('?')[0]);
+  let u; try { u = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { res.writeHead(400); return res.end('400'); }
   if (u.startsWith('/api/')) return api(req, res, u.slice(5));
+  const pm = /^\/avatar\/([A-Z0-9]{6})(?:\/\d+)?\.jpg$/.exec(u);     // foto profil unggahan (versi di path agar cache selalu segar)
+  if (pm) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+    if (limited(clientIp(req), 'avget', 600)) { res.writeHead(429); return res.end(); }
+    const buf = store.photoOf(pm[1]);
+    if (!buf) { res.writeHead(404, { 'access-control-allow-origin': '*' }); return res.end('404'); }
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': buf.length, 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' });
+    return res.end(req.method === 'HEAD' ? undefined : buf);
+  }
   if (u === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (term.http(req, res, u === '/' && !ROOT ? '/term' : u, clientIp(req), runner)) return;
   if (!ROOT) { res.writeHead(404); return res.end('404'); }
@@ -191,7 +210,7 @@ function onMsg(c, txt) {
     if (r && r.started) return wsSend(c, { t: 'err', m: 'Match di room ini sedang berjalan. Tunggu selesai.' });
     if (r && r.players.size >= MAX_ROOM) return wsSend(c, { t: 'err', m: 'Room penuh.' });
     if (!r) { r = { name: rn, players: new Map(), host: null, started: false, t0: 0 }; rooms.set(rn, r); }
-    c.id = 'p' + (++uid); c.tok = typeof m.tok === 'string' ? m.tok : ''; c.name = name; c.cols = (m.cols && typeof m.cols === 'object' && JSON.stringify(m.cols).length < 6000) ? m.cols : {}; c.room = r; c.back = false;
+    c.id = 'p' + (++uid); c.tok = typeof m.tok === 'string' ? m.tok : ''; c.acc = (store.get(c.tok, null, false) || {}).id || null; c.name = name; c.cols = (m.cols && typeof m.cols === 'object' && JSON.stringify(m.cols).length < 6000) ? m.cols : {}; c.room = r; c.back = false;
     // Skin eksklusif: abaikan apa pun yang dikirim klien; hanya skin yang benar-benar dimiliki (dicek di server) yang dipakai.
     c.cols = Object.assign({}, c.cols); delete c.cols.ex;
     const ex = store.equippedFor(m.tok);
@@ -204,7 +223,7 @@ function onMsg(c, txt) {
   if (m.t === 'mm') {
     if (c.id || c.q) return;
     const g = ['br', 'c1', 'c2', 'c3', 'c4'].includes(m.g) ? m.g : 'br', tm = [1, 2, 3, 4].includes(+m.tm) ? +m.tm : 1, map = m.map === 'vivid' ? 'vivid' : 'green';
-    c.name = String(m.name || 'Pemain').replace(/[<>&"]/g, '').slice(0, 14) || 'Pemain'; c.tok = typeof m.tok === 'string' ? m.tok : '';
+    c.name = String(m.name || 'Pemain').replace(/[<>&"]/g, '').slice(0, 14) || 'Pemain'; c.tok = typeof m.tok === 'string' ? m.tok : ''; c.acc = (store.get(c.tok, null, false) || {}).id || null;
     c.cols = (m.cols && typeof m.cols === 'object' && JSON.stringify(m.cols).length < 6000) ? Object.assign({}, m.cols) : {}; delete c.cols.ex;
     const ex = store.equippedFor(m.tok); if (ex) { c.cols.ex = ex; delete c.cols.acc; }
     const key = g + '|' + (g === 'br' ? tm : 0) + '|' + (g === 'br' ? map : 'green');
@@ -253,6 +272,7 @@ function onClose(c) {
   if (r.started) checkReset(r); else bcast(r, { t: 'lobby', players: list(r), host: r.host });
 }
 
+function* allConns() { for (const r of rooms.values()) for (const c of r.players.values()) yield c; for (const q of queues.values()) for (const c of q.list) yield c; }
 function statusText() {
   let humans = 0, live = 0; for (const r of rooms.values()) { humans += r.players.size; if (r.started) live++; }
   let queued = 0; for (const q of queues.values()) queued += q.list.length;

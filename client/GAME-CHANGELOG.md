@@ -18,6 +18,8 @@
 
 **Layar penuh & landscape (v10.35):** di browser, game meminta layar penuh + landscape pada ketukan pertama (browser mewajibkan ketukan) dan menampilkan layar "Ketuk untuk layar penuh" bila keluar dari layar penuh. Di Android Chrome kunci landscape hanya berlaku saat layar penuh. iPhone/iPad Safari tidak punya API layar penuh untuk halaman web: gunakan "Tambahkan ke layar utama" (PWA) agar penuh.
 
+**v10.92:** **Perbaikan jeep berputar saat ban bocor:** kemiringan visual jeep (`rotation.z` di `vehVisual`) dulu dikurangi tiap frame sehingga terus menumpuk dan badan mobil berputar seperti kipas; kini nilainya ditetapkan (maks ±0,045 rad) dan kembali 0 saat ban normal. **Tanpa emoji + foto profil.** (1) Semua emoji di game diganti ikon SVG buatan sendiri (kamus `IP` di `index.html`, dipanggil lewat `I('nama',ukuran)`); teks notifikasi/HUD dibersihkan dari emoji. Logo game ada di pojok kiri atas lobi. (2) **Foto profil berupa logo**: 24 pilihan (`AVE` & `AVC` di `index.html`), bisa diganti kapan saja lewat ketuk logo di lobi (pojok kanan atas), layar TEMAN, atau SKIN → AKUN. Disimpan di server (`av` di akun, endpoint `profile/avatar`), ikut ke semua perangkat, dan tampil di daftar teman, permintaan teman & undangan. Pemain baru otomatis mendapat logo dari ID akunnya. Jumlah logo di server (`AVN` di `store.js`) harus sama dengan jumlah di klien.
+
 **v10.88:** **Peta STATIC & jangkauan Gatling Flame Tower.** (1) Tata letak peta (sungai, danau, gunung, gedung, pohon, kontainer) dan ke-8 daerah bernama (Garnisun, Bhayangkara, Flame Tower, Factory, Andromeda, Borneo Village, Cakra, Market) kini selalu sama tiap match: dibangkitkan dari seed tetap `MAPSEED` (dekat `mulb()`). Andromeda selalu di titik yang sama, dst. Yang tetap acak: isi loot (`RL`), pusat zona, jalur pesawat, kendaraan, airdrop. Mode Clash tetap memuat map baru tiap babak. (2) Skin Samurai Merah kini punya **helm samurai (kabuto)** berjambul emas bertanduk dan **topeng samurai (menpō)** hitam bergigi emas (`SKINS.samurai`). Skin eksklusif tidak menampilkan model vest & helm (armor tetap mengurangi damage). (3) Gatling Flame Tower hanya membidik target dalam jarak horizontal = tinggi menara (`FT.rg`, ±35,5 m ke pusat senapan; dulu 105 m). Ubah `rg` di `spTower()` bila ingin jangkauan lain.
 
 **v10.87:** **Fall damage diubah.** Jatuh di bawah 10 m tidak terkena damage. Mulai 10 m = 30 HP, lalu dikali 1,5 setiap naik 8 m (18 m = 45, 26 m = 67,5, 34 m ≈ 101, 42 m ≈ 152, …; batas 900). Konstanta `FALL_MIN/FALL_BASE/FALL_STEP/FALL_MUL` di dekat `fallDmg()`. Pincang >16 m tetap.
@@ -164,3 +166,33 @@ Kode undangan/balasan kini ringkas (~150 karakter, awalan `MR2`) dan ditampilkan
 - Konstanta di `server.js`: `MM_WAIT` (10000 ms) dan `MM_BR_TOTAL` (84).
 - Pesan baru: klien→server `mm` (mulai antre) / `mmc` (batal); server→klien `mmq` (n, cap, est, el). Saat match terbentuk server mengirim `joined` lalu `start` (kini membawa field `cl`).
 - **ROOM TEMAN** (kode room) tetap ada untuk main dengan teman; **Mode LAN** tidak berubah.
+
+## v10.89.7 — PLAY online langsung matchmaking
+- Tombol **PLAY · ONLINE** di lobi kini langsung mencari match memakai mode (Battle Royale / Clash), ukuran tim, dan map yang dipilih di lobi, tanpa layar pengaturan lagi. **BATAL** kembali ke lobi.
+- Perbaikan: pilihan tim matchmaking memakai id ganda `mmm` (bentrok dengan pemilih peta mini); kini `mmtm`.
+- ROOM TEMAN dan LAN tidak berubah. Cache SW `mr3d-v10-89-7`.
+
+## v10.90.0 — LAN tanpa server, WebRTC dihapus
+- **HP = HOST (WebRTC) dihapus** beserta pustaka QR (qrcode, jsQR) dan layar kode undangan/balasan.
+- **Mode LAN**: satu pemain menekan **JADI HOST** (APK: plugin `LanHost`; EXE/Linux: `window.MRHost`), menyalakan hotspot, lalu teman memasukkan IP yang tampil dan menekan **GABUNG**. Kode room tidak perlu (otomatis `LAN`). Host berhenti saat pembuat keluar room.
+- Relay LAN: `lan/lan-relay.js` (Node, untuk EXE/Linux atau `node lan/lan-relay.js` di PC) dan `android-plugin/LanRelay.java` (Java murni, untuk APK).
+- Skema `app://` di Electron tidak lagi "secure" agar boleh tersambung ke `ws://IP-LAN`.
+
+## v10.91.0 — TEMAN (add friend, gabung & undang)
+- Tombol **TEMAN** di lobi (di sebelah LAN): ID kamu, tambah teman lewat ID, terima/tolak permintaan, daftar teman dengan status (di lobi / di room / sedang main / mencari match / offline).
+- **GABUNG** langsung ke room teman, **UNDANG** teman ke room kamu (tombol UNDANG TEMAN juga ada di dalam room), undangan muncul sebagai notifikasi + badge di tombol TEMAN.
+- **BUAT ROOM** / kode room dipindah ke layar TEMAN, terpisah dari PLAY. PLAY tetap langsung matchmaking.
+- Server: `friends.js`, endpoint `/api/friends`, `friend/add|accept|reject|remove|invite|decline`. Maks 50 teman.
+
+
+## v10.93
+- Pengaturan Akun: mengetuk foto di pojok kanan atas lobi (juga foto di layar TEMAN) kini membuka panel akun: foto, nama, ID, login email / Google, keluar akun, salin / pulihkan kode akun. Blok AKUN di layar SKIN dipindah ke sini.
+- Unggah foto profil sendiri: pilih gambar, geser & zoom di pemotong bulat, tersimpan di server dan tampil ke teman. Bisa kembali ke logo bawaan kapan saja.
+- Server: `profile/photo`, `GET /avatar/<ID>/<versi>.jpg`, perintah admin `avatar-reset <ID>`; URL rusak tidak lagi bisa menjatuhkan server.
+
+## v10.94
+- Suara kendaraan realistis (Jeep, Motor, Perahu). Sebelumnya hanya kendaraan yang kamu kemudikan yang bersuara, dan hanya satu nada sawtooth. Sekarang setiap kendaraan yang menyala bersuara, termasuk milik bot & pemain lain (maks 4 terdekat).
+- Mesin: putaran (rpm) mengikuti kecepatan dengan persneling otomatis (Jeep 5 gigi, Motor 4 gigi, Perahu tanpa gigi), irama pembakaran sesuai mesin (Jeep 4 silinder, Motor 1 silinder, Perahu 2-tak), letupan knalpot, getaran saat idle, mesin menggerung saat gas dari diam, rem mesin saat gas dilepas, jeda saat pindah gigi, suara starter saat dinyalakan, mesin mati saat ditinggal, tersendat saat bensin habis, kasar saat rusak berat.
+- Ban & lingkungan: desau ban, decit saat belok tajam / rem mendadak, ban bocor berdetak sesuai putaran roda, angin (di kursi sendiri), air & percikan (perahu / kendaraan masuk air), pintu Jeep, bangkai kendaraan yang terbakar berderak.
+- Posisi: volume turun menurut jarak, panning kiri-kanan, efek Doppler saat melintas, teredam bila terhalang dinding. Mengikuti slider volume "Tembakan & ledakan" (bus sfx).
+- Suara tembakan: makin jauh makin samar (redaman jarak lebih curam dan lebih teredam), dan senjata ber-peredam kini 5× lebih kecil dari tanpa peredam (jarak dengar juga lebih pendek).
