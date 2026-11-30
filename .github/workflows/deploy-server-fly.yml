@@ -1,0 +1,85 @@
+name: Deploy server ke Fly.io
+
+# Jalan otomatis tiap push ke main yang mengubah folder server/, atau manual lewat tab Actions.
+# Persiapan sekali saja (lihat server/DEPLOY-GITHUB.md):
+#   Secrets  : FLY_API_TOKEN (wajib), ADMIN_PASSWORD (wajib), lalu opsional GOOGLE_CLIENT_ID, SMTP_HOST, SMTP_PORT,
+#              SMTP_USER, SMTP_PASS, SMTP_FROM, PAY_INFO, PAY_CONTACT, MIDTRANS_SERVER_KEY
+#   Pertama kali: Run workflow -> centang "first_time" (membuat app + volume data).
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", ".github/workflows/deploy-server-fly.yml"]
+  workflow_dispatch:
+    inputs:
+      first_time:
+        description: "Pertama kali: buat app & volume data di Fly.io"
+        type: boolean
+        default: false
+
+concurrency: { group: deploy-server, cancel-in-progress: false }
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Cek sintaks server
+        working-directory: server
+        run: for f in server.js store.js auth.js topup.js term.js friends.js; do node --check "$f"; done
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Pastikan token & sandi admin ada
+        run: |
+          [ -n "$FLY_API_TOKEN" ] || { echo "::error::Secret FLY_API_TOKEN belum diisi"; exit 1; }
+          [ -n "${{ secrets.ADMIN_PASSWORD }}" ] || { echo "::error::Secret ADMIN_PASSWORD belum diisi"; exit 1; }
+
+      - name: Buat app & volume (pertama kali)
+        if: ${{ inputs.first_time }}
+        run: |
+          APP=$(sed -n 's/^app *= *"\(.*\)"/\1/p' fly.toml | head -1)
+          REGION=$(sed -n 's/^primary_region *= *"\(.*\)"/\1/p' fly.toml | head -1)
+          flyctl apps create "$APP" || echo "App sudah ada, lanjut."
+          flyctl volumes list -a "$APP" | grep -q mr_data || flyctl volumes create mr_data --size 1 --region "$REGION" -a "$APP" -y
+
+      - name: Sinkronkan secrets (hanya yang terisi)
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          PAY_INFO: ${{ secrets.PAY_INFO }}
+          PAY_CONTACT: ${{ secrets.PAY_CONTACT }}
+          MIDTRANS_SERVER_KEY: ${{ secrets.MIDTRANS_SERVER_KEY }}
+        run: |
+          args=()
+          for k in ADMIN_PASSWORD GOOGLE_CLIENT_ID SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS SMTP_FROM PAY_INFO PAY_CONTACT MIDTRANS_SERVER_KEY; do
+            [ -n "${!k}" ] && args+=("$k=${!k}")
+          done
+          printf '%s\n' "${args[@]}" | sed 's/=.*//' | sed 's/^/  secret: /'
+          flyctl secrets set --stage "${args[@]}"
+
+      - name: Deploy
+        run: flyctl deploy --remote-only
+
+      - name: Cek kesehatan
+        run: |
+          APP=$(sed -n 's/^app *= *"\(.*\)"/\1/p' fly.toml | head -1)
+          for i in 1 2 3 4 5 6; do
+            curl -fsS "https://$APP.fly.dev/health" && { echo; echo "Server hidup: https://$APP.fly.dev"; exit 0; }
+            sleep 10
+          done
+          echo "::error::/health tidak merespons"; exit 1
