@@ -57,3 +57,41 @@ for(const f of['LanRelay.java','LanHostPlugin.java']){
   fs.writeFileSync(path.join(dir,f),src);
 }
 console.log('LanHost plugin dipasang (LanRelay.java, LanHostPlugin.java).');
+
+// 4) Ikon aplikasi (adaptive + legacy + round) & splash native (latar oranye + logo) dari build/android-res/
+// Template `cap add android` membawa ikon & splash bawaan -> disingkirkan dulu agar tidak terjadi "Duplicate resources".
+{
+  const RES = path.join(A, 'res'), SRC = path.join(R, 'build', 'android-res');
+  const ORANGE = '#FF8F00';
+  const rm = f => { try { fs.rmSync(f, { force: true }); } catch (e) { } };
+  const dirs = fs.existsSync(RES) ? fs.readdirSync(RES) : [];
+  for (const d of dirs) {
+    const full = path.join(RES, d);
+    if (!fs.statSync(full).isDirectory()) continue;
+    for (const f of fs.readdirSync(full)) {
+      if (/^ic_launcher(_round|_foreground|_background)?\.(png|webp|jpg)$/i.test(f)) rm(path.join(full, f));   // ikon bawaan
+      if (/^splash\.(png|webp|jpg|xml)$/i.test(f)) rm(path.join(full, f));                                       // splash bawaan
+    }
+  }
+  if (fs.existsSync(SRC)) fs.cpSync(SRC, RES, { recursive: true });
+  const put = (rel, txt) => { const f = path.join(RES, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt); };
+  const ADAPT = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n';
+  put('mipmap-anydpi-v26/ic_launcher.xml', ADAPT);
+  put('mipmap-anydpi-v26/ic_launcher_round.xml', ADAPT);
+  put('values/ic_launcher_background.xml', '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">' + '#FFEE00' + '</color>\n</resources>\n');
+  put('values/mr_splash.xml', '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_orange">' + ORANGE + '</color>\n</resources>\n');
+  // Android 11 ke bawah: windowBackground = oranye + logo di tengah (tanpa peregangan)
+  put('drawable/splash.xml', '<?xml version="1.0" encoding="utf-8"?>\n<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@color/splash_orange"/>\n    <item>\n        <bitmap android:src="@drawable/splash_logo" android:gravity="center"/>\n    </item>\n</layer-list>\n');
+  // Android 12+: SplashScreen API (latar oranye + ikon logo)
+  const sf = path.join(RES, 'values', 'styles.xml');
+  if (fs.existsSync(sf)) {
+    let st = fs.readFileSync(sf, 'utf8');
+    const re = /<style name="AppTheme\.NoActionBarLaunch"[^>]*>[\s\S]*?<\/style>/;
+    const parent = (st.match(/<style name="AppTheme\.NoActionBarLaunch"\s+parent="([^"]+)"/) || [])[1] || 'Theme.SplashScreen';
+    const blk = '<style name="AppTheme.NoActionBarLaunch" parent="' + parent + '">\n        <item name="android:background">@drawable/splash</item>\n' +
+      (/SplashScreen/.test(parent) ? '        <item name="windowSplashScreenBackground">@color/splash_orange</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>\n' : '') + '    </style>';
+    if (re.test(st)) st = st.replace(re, () => blk); else st = st.replace('</resources>', () => '    ' + blk + '\n</resources>');
+    fs.writeFileSync(sf, st);
+  }
+  console.log('Ikon aplikasi + splash screen oranye dipasang.');
+}

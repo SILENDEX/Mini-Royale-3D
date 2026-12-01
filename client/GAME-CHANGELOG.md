@@ -228,3 +228,78 @@ Kode undangan/balasan kini ringkas (~150 karakter, awalan `MR2`) dan ditampilkan
 - Ban & lingkungan: desau ban, decit saat belok tajam / rem mendadak, ban bocor berdetak sesuai putaran roda, angin (di kursi sendiri), air & percikan (perahu / kendaraan masuk air), pintu Jeep, bangkai kendaraan yang terbakar berderak.
 - Posisi: volume turun menurut jarak, panning kiri-kanan, efek Doppler saat melintas, teredam bila terhalang dinding. Mengikuti slider volume "Tembakan & ledakan" (bus sfx).
 - Suara tembakan: makin jauh makin samar (redaman jarak lebih curam dan lebih teredam), dan senjata ber-peredam kini 5× lebih kecil dari tanpa peredam (jarak dengar juga lebih pendek).
+
+## v10.113 — Kendaraan realistis, kontrol kendaraan terpisah, mode penonton TV jadul
+- **Kendaraan tidak lagi "menempel" di tanah**: Jeep & Motor punya suspensi (bodi naik-turun, getaran jalan sesuai kecepatan), bodi condong saat gas/rem (squat/dive) dan belok (roll), roda mengikuti tinggi tanah masing-masing. Gravitasi: bisa melayang di tepi jembatan / puncak bukit, mendarat dengan hentakan, debu, dan bodi rusak bila mendarat terlalu keras (>13 m/dtk). Di udara gas & setir sangat berkurang. Asap ban saat rem keras / belok tajam.
+- **Kontrol kendaraan terpisah** dari layout biasa: sopir = kiri, kanan, gas, rem/mundur, turun, bensin (perahu); penumpang = tembak, reload, turun. HUD kendaraan sendiri (km/j, bensin, bodi). Posisinya diatur di Pengaturan > Layout > **ATUR TOMBOL KENDARAAN** (tab SOPIR / PENUMPANG), disimpan terpisah (`cfg.vpos`) dan ikut kode CoC. Joystick tidak dipakai lagi untuk kendaraan.
+- **Mode penonton** saat mati: layar first person pemain yang ditonton + efek TV jadul (scanline, tepi tabung, noise, bar bergulir), tulisan **REC •** + timecode di kiri atas, tombol SEBELUMNYA / SELANJUTNYA (PC: A/D, panah), KELUAR. HUD biasa disembunyikan.
+  - Masih ada rekan setim hidup: hanya rekan setim yang bisa ditonton.
+  - Tim sudah habis: semua pemain hidup bisa ditonton; pertandingan berakhir otomatis saat tinggal satu tim.
+- Catatan teknis: `SPEC`, `VIN`, `vehUi()`, `specUi()`, `vehLand()`; culling pemain/loot mengikuti pemain yang ditonton.
+
+## v10.114 — Kode CC/CoC ringkas, ukuran & transparansi per tombol, perbaikan Ultra
+- **Kode CC & CoC jauh lebih pendek** (format biner, `CC2.` / `CoC2.`): contoh kode CC dari ±500 menjadi ±50 karakter. Kode lama (`CC1.` / `CoC1.`) tetap bisa dipakai.
+- **Ukuran & transparansi per tombol**: di ATUR POSISI TOMBOL dan ATUR TOMBOL KENDARAAN, ketuk sebuah tombol lalu atur slider Ukuran (50–200%) dan Transparan (10–100%) khusus tombol itu; ada RESET TOMBOL. Disimpan di `cfg.zs` / `cfg.op` dan ikut dibagikan lewat kode CoC.
+- **Ultra**: (1) post-process tidak lagi mati permanen setelah satu error, dibangun ulang dan dicoba lagi; (2) penanganan WebGL context lost/restored (tekstur, cahaya, air kembali); (3) jumlah sampel MSAA dibatasi sesuai GPU; (4) air, awan & tekstur disinkronkan ulang tiap peta dibangun.
+
+## v10.115 — Aturan tampilan di peta
+- **Kendaraan** hanya tampil di peta (peta mini & peta besar) dalam radius **100 m** dari pemain, dengan ikon sendiri (Jeep, Motor, Perahu); ring oranye bila ada pengemudi.
+- **Air drop** tampil dalam radius **300 m** dengan ikon parasut + peti.
+- **Penembak** (non-sekutu) dalam radius **200 m** yang baru menembak (±3 dtk) tampil sebagai **panah hitam**; tembakan **ber-peredam tidak muncul**.
+
+## v10.116 — UAV baru
+- **Drone realistis**: bodi, kamera gimbal, 4 lengan + motor, baling-baling berputar dengan disk blur, kaki pendarat, lampu navigasi (hijau/merah) dan strobo putih berkedip. Menghadap arah terbang, sedikit condong ke depan, melayang bergoyang halus.
+- **Muncul acak di mana saja di dalam peta** (tidak lagi selalu masuk dari pinggir): turun dari ketinggian saat muncul, terbang 700–1400 m ke arah acak, hilang bila keluar peta.
+- **Logo UAV di peta**: ikon quadcopter (4 rotor) menghadap arah terbang, menggantikan belah ketupat.
+
+## v10.117 — Indikator tembakan
+- **Indikator suara tembakan**: bila ada musuh menembak dalam radius **75 m**, muncul indikator di layar seperti indikator damage, berwarna **jingga** dengan ikon **peluru** di ujungnya (lingkaran sedikit lebih dalam supaya tidak menumpuk). Tembakan ber-peredam dan rekan setim tidak memicunya.
+- **Indikator damage** kini **merah terang**.
+
+## v10.118 — Lari otomatis & stamina 5×
+- **Lari otomatis**: tarik analog sampai ujung ke atas → karakter lari dan **terkunci di mode lari**; analog boleh dilepas dan karakter tetap lari maju (lencana LARI OTOMATIS muncul di atas analog). Menyentuh analog lagi membatalkan kunci (mode lari kembali seperti sebelum dikunci). Batal juga otomatis saat naik kendaraan, knock, atau mati. Tombol lari tidak bisa dimatikan selama terkunci.
+- **Stamina 5× lebih banyak**: pengurasan saat lari 5× lebih lambat (pemain & bot).
+
+## v10.119
+- Stamina tetap terisi saat berada di dalam kendaraan (kecepatan isi sama seperti saat diam, 22/dtk); status "capek" (lock) ikut pulih.
+
+## v10.120
+- Lari otomatis: slider **Jarak tarik analog untuk lari otomatis** (50–100%, bawaan 95%) di Pengaturan → Kontrol. Makin kecil, makin sedikit analog perlu ditarik ke atas.
+- Lari otomatis **mati otomatis saat membidik / scope** dan tidak bisa aktif selama membidik.
+
+## v10.121
+- Lari otomatis: tulisan "LARI OTOMATIS" dihapus; saat terkunci, knob analog di ujung atas berubah kuning dan memakai **logo yang sama dengan tombol lari**.
+
+## v10.122 — Titik lari otomatis bisa digeser
+- Slider jarak lari otomatis (maks 100%) **dihapus**. Sebagai gantinya, di **ATUR POSISI TOMBOL** muncul lingkaran putus-putus berlogo lari yang terhubung ke analog lewat garis; geser ke mana saja (hingga 320 px dari pusat analog). Di dalam game lingkaran itu **tidak terlihat**, tetapi lokasinya tetap menjadi **jarak yang harus dicapai jari** dari titik sentuh analog untuk mengaktifkan lari otomatis. RESET mengembalikan ke bawaan.
+
+## v10.123 — Perbaikan menu edit layout, slot terpisah
+- **Bug**: menu **ATUR POSISI TOMBOL** dan **ATUR TOMBOL KENDARAAN** tidak bisa dibuka sejak v10.122. Penyebab: elemen titik lari otomatis memakai id `arm` yang sama dengan HUD vest/helm, sehingga `arEd()` error sebelum mode edit aktif. Id diganti menjadi `arDot` / `arLine`.
+- **Slot terpisah di edit layout**: HUD slot dipecah menjadi tiga elemen yang bisa digeser sendiri-sendiri: **senjata + tangan** (`#slots`), **medkit** (`#slmk`), dan **throwable** (`#slth`). Posisi bawaan tetap berdampingan seperti sebelumnya; RESET mengembalikannya.
+- Kode **CoC** ikut membawa posisi slot baru; kode CoC lama tetap bisa dipakai.
+
+## v10.124 — Lari 2×, stamina /2, animasi & suara jalan vs lari
+- **Stamina**: pengurasan saat lari dibagi 2 (pemain 1,0 → 0,5/dtk, bot 0,88 → 0,44/dtk). Kecepatan isi ulang tidak berubah.
+- **Lari ±2× lebih cepat**: pemain 8,5 → 17 m/dtk (tangan kosong tetap ×1,25), bot 8 → 16 m/dtk. Jalan biasa tetap 5 m/dtk. Gerak dipecah menjadi langkah kecil (≤0,4 m) supaya tidak menembus dinding/benda saat FPS rendah.
+- **Animasi jalan ≠ lari**: ambang lari diubah 6,2 → 10 m/dtk (sebelumnya jalan tangan kosong ikut terhitung lari). Lari: badan lebih condong, lutut & tumit terangkat tinggi, ayunan kaki lebih lebar, bantingan pinggul lebih besar, lengan mengayun kuat; jumlah langkah per detik disesuaikan dengan kecepatan baru (jalan ±2,7 langkah/dtk, lari ±4,3 langkah/dtk). Jalan: lebih santai & kecil ayunannya.
+- **Suara langkah**: jalan = pelan, lembut, jeda tumit→ujung kaki lebih panjang, terdengar lebih dekat; lari = keras, benturan tumit lebih berat, jeda lebih pendek, ada gesekan perlengkapan dan terdengar lebih jauh.
+
+## v10.125 — Animasi pukulan
+- Tangan kosong + tombol tembak: karakter kini **memukul** dengan animasi (sebelumnya hanya hentakan kecil). Tangan **kanan dan kiri bergantian**: bahu ditarik, lengan menghantam lurus ke depan, lalu kembali; tangan satunya menjaga di depan dada; badan memutar searah pukulan, condong ke depan, dan pinggul turun sedikit.
+- Ditambah **suara ayunan** tiap pukulan. Damage pukulan (22) dan jeda (0,45 dtk) tidak berubah.
+- **Online**: pukulan pemain/bot dikirim lewat pesan `pn` sehingga animasi dan suaranya terlihat/terdengar pemain lain.
+
+## v10.126 — Warna bangunan kolosal di peta
+- **Peta (minimap & peta besar)**: bangunan kolosal sebelumnya diberi lapisan **kuning** khusus; lapisan itu dihapus sehingga warnanya **sama seperti bangunan biasa**.
+- Tampilan 3D bangunan kolosal tidak berubah.
+
+## v10.113
+- **Ikon aplikasi**: gambar wajah bulat (latar kuning) dipakai sebagai ikon APK (adaptive + legacy + round, semua kepadatan), ikon EXE/Linux (`build/icon.png`) dan ikon PWA. Dipasang otomatis oleh `scripts/patch-android.js` saat build GitHub Actions (sumber: `client/build/android-res/`).
+- **Splash screen**: latar oranye + logo. Native Android (Android 11 ke bawah & Android 12+) dan splash di dalam game (APK/EXE/Linux/web) yang memudar setelah ±1,8 dtk.
+- **Suara lebih realistis**: Bazooka (letusan + backblast + motor roket menaik), Grenade Launcher ("thoomp" tabung berongga + klak mekanisme), Flamethrower (pemantik + whump penyalaan + raungan api kontinu & retakan), Gatling Flame Tower (dentuman laras besar + semburan api).
+
+## v10.114 — lebih mulus di HP
+- **Default HP** (sekali per perangkat, bisa diubah di Pengaturan > Grafis): Resolusi otomatis HIDUP, batas FPS "Otomatis" menjadi 60 (layar 90/120 Hz panas & tersendat), HP lemah (<=4 inti / <=3 GB RAM, instal baru) mulai di preset "Rendah".
+- **Fase pesawat/terjun**: jarak gambar di ketinggian dipangkas di preset Rendah/Sedang/Kentang (batas bawah 1,3x ketinggian agar tanah di bawah tetap terlihat). Sebelumnya hampir seluruh peta digambar tiap frame.
+- **Resolusi otomatis lebih tanggap**: turun cepat saat sangat berat, batas bawah 40%.
+- Renderer tanpa buffer stencil (tak dipakai) + minta GPU performa tinggi.

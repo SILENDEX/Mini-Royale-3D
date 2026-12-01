@@ -13,7 +13,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let win;
 function create() {
   win = new BrowserWindow({
-    width: 1280, height: 720, minWidth: 800, minHeight: 480, backgroundColor: '#0e131a', autoHideMenuBar: true, fullscreen: true,
+    width: 1280, height: 720, minWidth: 800, minHeight: 480, backgroundColor: '#ff8f00', icon: path.join(WWW, 'icons', 'icon-512.png'), autoHideMenuBar: true, fullscreen: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
   });
   Menu.setApplicationMenu(null);
