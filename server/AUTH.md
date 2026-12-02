@@ -68,3 +68,19 @@ Set `TRUST_PROXY=1` agar batas laju per-IP memakai IP asli pemain.
 
 ## Endpoint (POST JSON)
 `login/email/start {email}` · `login/email/verify {tok,email,code}` · `login/google {tok,credential}` · `logout {tok}`
+
+
+## Login Google lewat Firebase Authentication (opsional)
+**Bisa.** Server **tidak perlu diubah**: `login/google` menerima *Google ID token* dan mencocokkan `aud` dengan `GOOGLE_CLIENT_ID`. Firebase Auth (provider Google) menghasilkan token yang sama:
+- Klien web: `signInWithPopup(auth, new GoogleAuthProvider())`, lalu `GoogleAuthProvider.credentialFromResult(hasil).idToken` dikirim ke `login/google {tok, credential}`.
+- Isi `GOOGLE_CLIENT_ID` dengan **Web client ID** milik proyek Firebase (Firebase Console → Authentication → Sign-in method → Google → *Web SDK configuration*).
+- Domain tempat game dibuka harus ada di Firebase → Authentication → Settings → **Authorized domains** (`localhost` sudah ada; IP LAN tidak bisa).
+
+Per platform:
+| Platform | Cara |
+|---|---|
+| Web / PWA (HTTPS) | `signInWithPopup` berjalan; atau tetap pakai tombol GSI yang sekarang. |
+| APK (Capacitor) | Popup WebView tidak andal. Pakai plugin native `@capacitor-firebase/authentication` (`signInWithGoogle({skipNativeAuth:true})` → `credential.idToken`), plus `google-services.json` dan **SHA-1/SHA-256** keystore APK didaftarkan di Firebase. |
+| EXE / Linux (Electron) | Asal `file://` tidak diterima Firebase; tetap pakai login email (OTP), atau buka browser sistem untuk alur masuk. |
+
+Yang dibutuhkan untuk mengaktifkan: konfigurasi web Firebase (apiKey, authDomain, projectId, appId), Web client ID, dan (untuk APK) `google-services.json` + SHA-1.

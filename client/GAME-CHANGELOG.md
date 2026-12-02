@@ -303,3 +303,9 @@ Kode undangan/balasan kini ringkas (~150 karakter, awalan `MR2`) dan ditampilkan
 - **Fase pesawat/terjun**: jarak gambar di ketinggian dipangkas di preset Rendah/Sedang/Kentang (batas bawah 1,3x ketinggian agar tanah di bawah tetap terlihat). Sebelumnya hampir seluruh peta digambar tiap frame.
 - **Resolusi otomatis lebih tanggap**: turun cepat saat sangat berat, batas bawah 40%.
 - Renderer tanpa buffer stencil (tak dipakai) + minta GPU performa tinggi.
+
+## v10.127
+- **Scope realistis**: animasi buka/tutup (zoom iris + fokus, keluar cepat, bunyi klik/geser), lensa dengan kilau kaca, lapisan anti-silau, cincin housing berkunci-knurl, label pembesaran, dan parallax rumah lensa saat kamera berputar (reticle tetap di tengah layar, bidikan tidak berubah).
+- **Reticle berbeda**: 2x cincin, 4x chevron, **6x Mil-Dot duplex**, **8x BDC (tangga jatuh peluru + titik angin)**, 16x halus. **IR 6x** = cincin bidik putus-putus, **IR 8x** = braket sudut; IR 8x garis scan lebih rapat, kontras lebih tinggi; derau IR bergerak.
+- **Lari** 17 -> 15,5 (bot 16 -> 14,6). **Stamina**: habis 1,5x lebih cepat (0,5 -> 0,75/dtk; bot 0,44 -> 0,66), isi ulang 2x lebih lambat (jalan 10 -> 5, diam 22 -> 11 per dtk; di kendaraan 22 -> 11).
+- Dokumen Firebase Auth di `server/AUTH.md`.
