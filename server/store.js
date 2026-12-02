@@ -1,4 +1,4 @@
-// Mini Royale 3D - dompet (Baut & Baut Emas), spin skin eksklusif, hadiah match, gift & top up.
+// Dead Dumb - dompet (Baut & Baut Emas), spin skin eksklusif, hadiah match, gift & top up.
 // Semua dihitung & disimpan DI SERVER (data/players.json). Klien hanya menampilkan hasil,
 // jadi saldo / skin tidak bisa dipalsukan lewat DevTools.
 //   BAUT       : didapat dari main (Battle Royale / Clash) di server -> hadiah match (lihat CFG.reward)
@@ -86,7 +86,8 @@ function get(tok, name, create) {
   return a;
 }
 function view(a, drain) {
-  const o = { id: a.id, av: avOf(a), pic: a.pic | 0, email: maskEmail(a.email), name: a.name, bolts: a.bolts, gold: a.gold, skins: Object.keys(a.skins), equip: a.equip, pityB: a.pityB, pityG: a.pityG, inbox: a.inbox.slice(), earnToday: earnToday(a), earnCap: CFG.reward.dailyCap };
+  const o = { id: a.id, av: avOf(a), pic: a.pic | 0, email: maskEmail(a.email), name: a.name, bolts: a.bolts, gold: a.gold, skins: Object.keys(a.skins), equip: a.equip, pityB: a.pityB, pityG: a.pityG, inbox: a.inbox.slice(), earnToday: earnToday(a), earnCap: CFG.reward.dailyCap,
+    g: a.gid ? 1 : 0, gm: a.gid ? a.email : '', gp: a.gid && a.gpic ? 1 : 0 };   // g/gm/gp: terhubung Google, email lengkap (hanya untuk pemilik akun), foto Google tersedia
   if (drain && a.inbox.length) { a.inbox = []; save(); }
   return o;
 }
@@ -170,7 +171,12 @@ function equippedFor(tok) { const a = get(tok, null, false); return a && a.equip
 const normEmail = e => { e = String(e || '').trim().toLowerCase(); return e.length <= 120 && /^[^\s@<>\"]{1,64}@[a-z0-9.-]{1,60}\.[a-z]{2,24}$/.test(e) ? e : ''; };
 // Email sudah punya akun -> perangkat ini pindah ke akun itu (saldo akun perangkat ini TIDAK digabung: mencegah lompat batas harian lewat banyak akun).
 // Email baru -> ditautkan ke akun perangkat ini (saldo & skin tetap).
-function login(tok, email, gid) {
+// foto akun Google: hanya URL https dari lh<N>.googleusercontent.com (mencegah SSRF), diambil server saat pemain menekan PAKAI FOTO GOOGLE
+const GPIC_RE = /^https:\/\/lh[0-9]\.googleusercontent\.com\/[A-Za-z0-9_\-\/.%]{1,400}(=[A-Za-z0-9\-]{1,30})?$/;
+const gpicOk = u => typeof u === 'string' && u.length <= 500 && GPIC_RE.test(u);
+const gpicSized = u => u.replace(/=[A-Za-z0-9\-]{1,30}$/, '') + '=s160-c';
+function googlePic(tok) { const a = get(tok, null, false); return a && a.gid && a.gpic && gpicOk(a.gpic) ? gpicSized(a.gpic) : ''; }
+function login(tok, email, gid, gpic) {
   if (!okTok(tok)) return { err: 'Token tidak valid' };
   email = normEmail(email); if (!email) return { err: 'Email tidak valid' };
   const own = hashTok(tok), cur = keyOf(tok), ek = emailIdx.get(email); let a, moved = 0;
@@ -181,6 +187,7 @@ function login(tok, email, gid) {
     a.email = email; emailIdx.set(email, keyOf(tok));
   }
   if (gid && !a.gid) a.gid = String(gid).slice(0, 40);
+  if (gid && gpicOk(gpic)) a.gpic = String(gpic);   // URL foto akun Google (diperbarui tiap login Google)
   a.seen = Date.now(); logL(a, 0, 0, 'login'); save();
   return { ok: 1, moved, me: view(a, true), cat: catalog(), cfg: config() };
 }
@@ -264,4 +271,4 @@ const listAll = () => Object.values(db.acc).map(a => ({ id: a.id, name: a.name, 
 
 load();
 const byId = id => { const k = idIdx.get(String(id || '').trim().toUpperCase()); return k ? db.acc[k] : null; };
-module.exports = { avOf, setAvatar, setPhoto, photoOf, clearPhotoById, AVN, byId, CFG, SKINS, login, logout, normEmail, me, spin, equip, equippedFor, gift, listAll, initAdmin, checkKey, flush, matchReward, credit, get, find, save, note, int, db, logL };
+module.exports = { googlePic, gpicOk, gpicSized, avOf, setAvatar, setPhoto, photoOf, clearPhotoById, AVN, byId, CFG, SKINS, login, logout, normEmail, me, spin, equip, equippedFor, gift, listAll, initAdmin, checkKey, flush, matchReward, credit, get, find, save, note, int, db, logL };

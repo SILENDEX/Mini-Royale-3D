@@ -1,6 +1,6 @@
 {
-  "name": "Mini Royale 3D",
-  "short_name": "Mini Royale",
+  "name": "Dead Dumb",
+  "short_name": "Dead Dumb",
   "description": "Battle royale 3D mini: solo, duo, squad, bot, LAN & online.",
   "start_url": "./index.html",
   "scope": "./",

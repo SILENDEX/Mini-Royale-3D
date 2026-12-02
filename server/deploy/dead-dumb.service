@@ -1,0 +1,17 @@
+# VPS tanpa Docker: salin folder server ke /opt/dead-dumb, lalu
+#   sudo cp deploy/dead-dumb.service /etc/systemd/system/ && sudo systemctl enable --now dead-dumb
+[Unit]
+Description=Dead Dumb server
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/opt/dead-dumb
+Environment=PORT=8080 DATA_DIR=/var/lib/dead-dumb TRUST_PROXY=1
+EnvironmentFile=/etc/dead-dumb.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+StateDirectory=dead-dumb
+
+[Install]
+WantedBy=multi-user.target

@@ -1,4 +1,4 @@
-package com.minimroyale.game3d;
+package com.deaddumb.game3d;
 
 import java.io.*;
 import java.net.*;
@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 
-/** Relay LAN Mini Royale 3D (Java murni, tanpa library). Setara dengan lan/lan-relay.js. */
+/** Relay LAN Dead Dumb (Java murni, tanpa library). Setara dengan lan/lan-relay.js. */
 public class LanRelay {
   private static final String GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
   private static final int MAXP = 1 << 20, MAX_ROOM = 12;
@@ -81,7 +81,7 @@ public class LanRelay {
         if (l.startsWith("sec-websocket-key:")) key = ln.substring(18).trim();
         if (l.startsWith("upgrade:") && l.contains("websocket")) up = true;
       }
-      if (key == null || !up) { c.write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nMini Royale LAN host\r\n".getBytes()); s.close(); return; }
+      if (key == null || !up) { c.write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nDead Dumb LAN host\r\n".getBytes()); s.close(); return; }
       String acc = java.util.Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((key + GUID).getBytes(StandardCharsets.UTF_8)));
       c.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + acc + "\r\n\r\n").getBytes());
       synchronized (lock) { conns.add(c); }
