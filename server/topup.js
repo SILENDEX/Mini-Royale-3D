@@ -1,4 +1,4 @@
-// Dead Dumb - TOP UP Baut Emas (hanya server yang boleh menambah Baut Emas).
+// Mini Royale 3D - TOP UP Baut Emas (hanya server yang boleh menambah Baut Emas).
 // Tiga jalur, semua berujung ke store.credit() dan bersifat idempoten (satu order tidak bisa dikreditkan dua kali):
 //   1. MANUAL   : pemain buat order -> transfer (QRIS / e-wallet / bank) sesuai nominal -> admin konfirmasi (`paid <ORDER>`).
 //   2. MIDTRANS : (opsional) pembayaran otomatis lewat Midtrans Snap + webhook. Butuh akun merchant & server HTTPS publik.

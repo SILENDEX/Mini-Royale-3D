@@ -1,4 +1,4 @@
-# Panduan Top Up Baut Emas — Dead Dumb v10.84
+# Panduan Top Up Baut Emas — Mini Royale 3D v10.84
 
 **Aturan sistem:** Baut Emas HANYA bertambah dari server: top up, voucher, atau gift admin. Baut biasa didapat dari main di server.
 Semua perhitungan ada di `store.js` / `topup.js`; klien (index.html) hanya menampilkan hasil.

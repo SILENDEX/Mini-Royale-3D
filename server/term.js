@@ -126,7 +126,7 @@ async function submit(v){
    if(r.s===401){tok='';sessionStorage.removeItem('tt');mode='pw';line('Sesi habis. Masukkan sandi lagi.','err')}
    else line(r.j.out!==undefined?r.j.out:(r.j.err||'Kesalahan'),r.j.err?'err':'')}}
  prompt()}
-line('Dead Dumb server','dim');if(mode==='cmd')line('Sesi dilanjutkan. Ketik "help".','dim');prompt();
+line('Mini Royale server','dim');if(mode==='cmd')line('Sesi dilanjutkan. Ketik "help".','dim');prompt();
 T.addEventListener('click',()=>{const i=document.getElementById('i');if(i&&!i.disabled&&!getSelection().toString())i.focus()});
 </script></body></html>`;
 

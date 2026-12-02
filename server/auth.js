@@ -1,4 +1,4 @@
-// Dead Dumb - login Email (kode OTP 6 digit) & Google. Tanpa dependensi (hanya modul bawaan Node).
+// Mini Royale 3D - login Email (kode OTP 6 digit) & Google. Tanpa dependensi (hanya modul bawaan Node).
 // Diatur lewat variabel lingkungan (lihat AUTH.md):
 //   GOOGLE_CLIENT_ID                       -> mengaktifkan tombol "Masuk dengan Google"
 //   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS [SMTP_FROM]   -> mengirim kode OTP lewat email (Gmail: smtp.gmail.com, 465, App Password)
@@ -7,10 +7,10 @@
 const crypto = require('crypto'), tls = require('tls'), net = require('net'), https = require('https');
 const store = require('./store');
 
-const GOOGLE = (process.env.GOOGLE_CLIENT_ID || '313557034548-hscru167bakcp4clfafrve5nvc9s675l.apps.googleusercontent.com').trim();   // Web client ID proyek Firebase 'dead-dumb' (bukan rahasia); env GOOGLE_CLIENT_ID menimpa
+const GOOGLE = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const SMTP = { host: process.env.SMTP_HOST || '', port: +process.env.SMTP_PORT || 465, user: process.env.SMTP_USER || '', pass: (process.env.SMTP_PASS || '').replace(/\s+/g, ''), from: process.env.SMTP_FROM || '' };
 const SMTP_OK = !!(SMTP.host && SMTP.user && SMTP.pass);
-const APP = process.env.APP_NAME || 'Dead Dumb';
+const APP = process.env.APP_NAME || 'Mini Royale 3D';
 const OTP_TTL = 10 * 60e3, OTP_TRIES = 5, RESEND_MS = 60e3, HOURLY = 5;
 
 const config = () => ({ google: GOOGLE, mail: SMTP_OK });
@@ -35,11 +35,11 @@ function smtpSend(to, subject, text) {
     (async () => {
       sock = port === 465 ? tls.connect({ host, port, servername: host }) : net.connect({ host, port });
       attach(); await expect([220]);
-      send('EHLO dead-dumb'); let cap = await expect([250]);
+      send('EHLO mini-royale'); let cap = await expect([250]);
       if (port !== 465 && /STARTTLS/i.test(cap)) {
         send('STARTTLS'); await expect([220]); sock.removeListener('data', onData); sock.removeAllListeners('timeout');
         sock = tls.connect({ socket: sock, servername: host }); buf = ''; attach();
-        send('EHLO dead-dumb'); cap = await expect([250]);
+        send('EHLO mini-royale'); cap = await expect([250]);
       } else if (port !== 465 && !local) throw new Error('Server SMTP tidak menawarkan STARTTLS — kata sandi tidak dikirim tanpa enkripsi');
       send('AUTH LOGIN'); await expect([334]); send(Buffer.from(user).toString('base64')); await expect([334]); send(Buffer.from(pass).toString('base64')); await expect([235]);
       send('MAIL FROM:<' + fromAddr + '>'); await expect([250]);
@@ -47,7 +47,7 @@ function smtpSend(to, subject, text) {
       send('DATA'); await expect([354]);
       const b64 = Buffer.from(text, 'utf8').toString('base64').replace(/.{1,76}/g, '$&\r\n');
       const head = ['From: ' + fromRaw, 'To: <' + to + '>', 'Subject: =?UTF-8?B?' + Buffer.from(subject).toString('base64') + '?=', 'Date: ' + new Date().toUTCString(),
-        'Message-ID: <' + crypto.randomBytes(12).toString('hex') + '@dead-dumb>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64'].join('\r\n');
+        'Message-ID: <' + crypto.randomBytes(12).toString('hex') + '@mini-royale>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64'].join('\r\n');
       send(head + '\r\n\r\n' + b64 + '.'); await expect([250]);
       send('QUIT'); done = true; try { sock.end(); } catch (_) { } resolve();
     })().catch(fail);
@@ -104,21 +104,7 @@ async function googleLogin(tok, credential) {
   if (!j || j.error) return { err: 'Token Google ditolak' };
   const iss = j.iss === 'accounts.google.com' || j.iss === 'https://accounts.google.com';
   if (j.aud !== GOOGLE || !iss || !(+j.exp * 1000 > Date.now()) || !(j.email_verified === true || j.email_verified === 'true') || !j.email || !j.sub) return { err: 'Token Google tidak sah' };
-  return store.login(tok, j.email, j.sub, j.picture);
+  return store.login(tok, j.email, j.sub);
 }
 
-// Ambil foto akun Google (JPEG 160x160) untuk dijadikan foto profil. Hanya host googleusercontent.com, tanpa redirect, maks 60 KB.
-function fetchGooglePhoto(url) {
-  return new Promise(res => {
-    if (!store.gpicOk(url)) return res(null);
-    const rq = https.get(url, { headers: { accept: 'image/jpeg,image/*;q=0.5' } }, r => {
-      if (r.statusCode !== 200 || !/^image\/jpe?g/i.test(r.headers['content-type'] || '')) { r.resume(); return res(null); }
-      const ch = []; let n = 0;
-      r.on('data', d => { n += d.length; if (n > 60 * 1024) { r.destroy(); return res(null); } ch.push(d); });
-      r.on('end', () => res(Buffer.concat(ch))); r.on('error', () => res(null));
-    });
-    rq.setTimeout(8000, () => { rq.destroy(); res(null); }); rq.on('error', () => res(null));
-  });
-}
-
-module.exports = { fetchGooglePhoto, config, emailStart, emailVerify, googleLogin, smtpSend, SMTP_OK };
+module.exports = { config, emailStart, emailVerify, googleLogin, smtpSend, SMTP_OK };

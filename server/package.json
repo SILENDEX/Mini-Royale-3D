@@ -1,8 +1,8 @@
 {
-  "name": "dead-dumb-server",
+  "name": "mini-royale-server",
   "version": "10.89.6",
   "private": true,
-  "description": "Dead Dumb - server online (relay WebSocket, dompet, top up) + terminal admin terkunci sandi",
+  "description": "Mini Royale 3D - server online (relay WebSocket, dompet, top up) + terminal admin terkunci sandi",
   "main": "server.js",
   "scripts": { "start": "node server.js", "hash": "node term.js hash" },
   "engines": { "node": ">=18" }

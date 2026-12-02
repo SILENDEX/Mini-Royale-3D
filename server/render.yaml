@@ -1,7 +1,7 @@
 # Render.com (Blueprint). Butuh plan berbayar agar disk persisten tidak hilang.
 services:
   - type: web
-    name: dead-dumb-server
+    name: mini-royale-server
     runtime: docker
     plan: starter
     healthCheckPath: /health
@@ -9,5 +9,4 @@ services:
     envVars:
       - { key: DATA_DIR, value: /data }
       - { key: TRUST_PROXY, value: "1" }
-      - { key: GOOGLE_CLIENT_ID, value: "313557034548-hscru167bakcp4clfafrve5nvc9s675l.apps.googleusercontent.com" }
       - { key: ADMIN_PASSWORD, sync: false }   # isi di dashboard Render

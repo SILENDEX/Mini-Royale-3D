@@ -1,4 +1,4 @@
-// Relay LAN Dead Dumb (tanpa dependensi). Dipakai oleh:
+// Relay LAN Mini Royale 3D (tanpa dependensi). Dipakai oleh:
 //   - aplikasi EXE / Linux (tombol "JADI HOST" di game) lewat electron/main.js
 //   - PC tanpa aplikasi:  node lan/lan-relay.js [port]
 // Protokol sama dengan server online (join / lobby / start / m / back / left / host / ping), tanpa matchmaking, dompet & hadiah.
@@ -97,7 +97,7 @@ function startRelay(port) {
         const txt = head.subarray(0, e).toString(), rest = head.subarray(e + 4);
         const key = /sec-websocket-key:\s*(.+)/i.exec(txt);
         if (!key || !/upgrade:\s*websocket/i.test(txt)) {   // bukan WebSocket: balas teks sederhana (uji koneksi)
-          sock.end('HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nDead Dumb LAN host\r\n'); return kill(c);
+          sock.end('HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nMini Royale LAN host\r\n'); return kill(c);
         }
         const acc = crypto.createHash('sha1').update(key[1].trim() + GUID).digest('base64');
         sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
@@ -119,7 +119,7 @@ module.exports = { startRelay, ips };
 if (require.main === module) {
   const port = +process.env.PORT || +process.argv[2] || 8080;
   startRelay(port).then(r => {
-    console.log('Host LAN Dead Dumb aktif di port ' + r.port + '. Teman memasukkan salah satu IP ini di game (MODE LAN):');
+    console.log('Host LAN Mini Royale aktif di port ' + r.port + '. Teman memasukkan salah satu IP ini di game (MODE LAN):');
     const l = ips(); if (!l.length) console.log('  (tidak ada jaringan: nyalakan hotspot / WiFi)'); l.forEach(a => console.log('  ' + a));
   }, e => { console.error('Gagal: ' + e.message); process.exit(1); });
 }

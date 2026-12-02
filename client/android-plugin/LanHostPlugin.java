@@ -1,4 +1,4 @@
-package com.deaddumb.game3d;
+package com.minimroyale.game3d;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;

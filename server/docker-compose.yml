@@ -1,5 +1,5 @@
 services:
-  dead-dumb:
+  mini-royale:
     build: .
     restart: unless-stopped
     ports: ["8080:8080"]
@@ -9,8 +9,7 @@ services:
       # PAY_INFO: "Transfer ke BCA 1234567890 a.n. NAMA"
       # PAY_CONTACT: "WA 0812xxxx"
       # SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS  (login email OTP)
-      GOOGLE_CLIENT_ID: "313557034548-hscru167bakcp4clfafrve5nvc9s675l.apps.googleusercontent.com"
-      # MIDTRANS_SERVER_KEY, MIDTRANS_PROD
+      # GOOGLE_CLIENT_ID, MIDTRANS_SERVER_KEY, MIDTRANS_PROD
     volumes: ["mr-data:/data"]
 volumes:
   mr-data:

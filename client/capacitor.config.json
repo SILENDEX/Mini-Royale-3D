@@ -1,6 +1,6 @@
 {
-  "appId": "com.deaddumb.game3d",
-  "appName": "Dead Dumb",
+  "appId": "com.minimroyale.game3d",
+  "appName": "Mini Royale 3D",
   "webDir": "www",
   "backgroundColor": "#ff8f00",
   "server": { "androidScheme": "http", "cleartext": true },

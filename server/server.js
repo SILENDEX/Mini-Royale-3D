@@ -1,4 +1,4 @@
-// Dead Dumb - server LAN / online (tanpa dependensi, cukup Node.js 16+)
+// Mini Royale 3D - server LAN / online (tanpa dependensi, cukup Node.js 16+)
 //   node server.js            -> port 8080
 //   PORT=9000 node server.js  -> port lain
 // Server ini: (1) menyajikan game lewat HTTP, (2) menjadi relay WebSocket untuk lobi & match.
@@ -55,11 +55,6 @@ function api(req, res, name) {
       else if (name === 'spin') r = limited(ip, 'spin', 40) ? { err: 'Spin terlalu cepat' } : store.spin(m.tok, m.box);
       else if (name === 'equip') r = store.equip(m.tok, m.skin);
       else if (name === 'profile/photo') r = limited(ip, 'ph', 10) ? { err: 'Terlalu cepat, tunggu sebentar' } : store.setPhoto(m.tok, m.img);
-      else if (name === 'profile/googlephoto') r = limited(ip, 'gp', 6) ? { err: 'Terlalu cepat, tunggu sebentar' } : (async () => {
-        const u = store.googlePic(m.tok); if (!u) return { err: 'Foto Google belum tersedia. Masuk dengan Google dulu.' };
-        const buf = await auth.fetchGooglePhoto(u); if (!buf) return { err: 'Gagal mengambil foto Google. Coba lagi.' };
-        return store.setPhoto(m.tok, buf.toString('base64'));
-      })();
       else if (name === 'profile/avatar') r = limited(ip, 'av', 30) ? { err: 'Terlalu cepat, tunggu sebentar' } : store.setAvatar(m.tok, m.av);
       // ---- teman ----
       else if (name === 'friends') r = limited(ip, 'fp', 90) ? { err: 'Terlalu cepat' } : friends.poll(m.tok, allConns);
@@ -289,7 +284,7 @@ function statusText() {
 var runner = term.makeRunner({ store, topup, status: statusText });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('\n=== Dead Dumb server (port ' + PORT + ') ===');
+  console.log('\n=== Mini Royale 3D server (port ' + PORT + ') ===');
   console.log('Terminal admin (terkunci sandi): http://localhost:' + PORT + (ROOT ? '/term' : '/'));
   console.log('Game: ' + (ROOT ? 'disajikan dari ' + ROOT : 'tidak disajikan (pakai aplikasi APK / EXE / Linux)'));
   console.log('Data: ' + (process.env.DATA_DIR || path.join(__dirname, 'data')));

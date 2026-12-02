@@ -1,4 +1,4 @@
-# Dead Dumb — server terpisah + klien APK / EXE / Linux
+# Mini Royale 3D — server terpisah + klien APK / EXE / Linux
 
 ```
 server/   server online (Node, tanpa dependensi). Tampilannya HANYA terminal web yang dikunci sandi.
@@ -22,7 +22,7 @@ Pilih satu cara (semuanya butuh HTTPS agar klien memakai `wss://`; Fly/Render me
 | Docker / VPS | `cd server && echo ADMIN_PASSWORD=... > .env && docker compose up -d --build` |
 | Fly.io | `cd server && fly launch --no-deploy --copy-config && fly volumes create mr_data --size 1 && fly secrets set ADMIN_PASSWORD='...' && fly deploy` |
 | Render | sambungkan repo, pakai `server/render.yaml` (disk persisten butuh plan berbayar) |
-| VPS tanpa Docker | `deploy/dead-dumb.service` + `deploy/Caddyfile` (HTTPS otomatis) |
+| VPS tanpa Docker | `deploy/mini-royale.service` + `deploy/Caddyfile` (HTTPS otomatis) |
 
 Deploy otomatis lewat GitHub Actions (Fly.io atau VPS Docker): lihat `server/DEPLOY-GITHUB.md`.
 
