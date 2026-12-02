@@ -1,10 +1,10 @@
 {
-  "name": "mini-royale-client",
-  "productName": "Mini Royale 3D",
+  "name": "dead-dumb-client",
+  "productName": "Dead Dumb",
   "version": "10.89.6",
   "private": true,
-  "description": "Mini Royale 3D - klien game (APK, EXE, Linux)",
-  "author": { "name": "Mini Royale", "email": "noreply@example.com" },
+  "description": "Dead Dumb - klien game (APK, EXE, Linux)",
+  "author": { "name": "Dead Dumb", "email": "noreply@example.com" },
   "homepage": "https://example.com",
   "main": "electron/main.js",
   "scripts": {
@@ -27,14 +27,14 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.minimroyale.game3d",
-    "productName": "Mini Royale 3D",
+    "appId": "com.deaddumb.game3d",
+    "productName": "Dead Dumb",
     "asar": false,
     "files": ["electron/**", "lan/**", "www/**", "package.json"],
     "directories": { "output": "dist", "buildResources": "build" },
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }], "icon": "build/icon.png" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
-    "linux": { "target": ["AppImage", "deb"], "category": "Game", "icon": "build/icon.png", "maintainer": "Mini Royale <noreply@example.com>" },
-    "artifactName": "MiniRoyale3D-${version}-${os}-${arch}.${ext}"
+    "linux": { "target": ["AppImage", "deb"], "category": "Game", "icon": "build/icon.png", "maintainer": "Dead Dumb <noreply@example.com>" },
+    "artifactName": "DeadDumb-${version}-${os}-${arch}.${ext}"
   }
 }

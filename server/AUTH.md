@@ -16,7 +16,7 @@ Tanpa dependensi baru (tidak perlu `npm install`).
 | `SMTP_PORT` | `465` (TLS langsung) atau `587` (STARTTLS) |
 | `SMTP_USER` | `emailkamu@gmail.com` |
 | `SMTP_PASS` | **App Password** Gmail (16 huruf) |
-| `SMTP_FROM` | opsional: `Mini Royale <emailkamu@gmail.com>` |
+| `SMTP_FROM` | opsional: `Dead Dumb <emailkamu@gmail.com>` |
 
 Membuat App Password Gmail: akun Google → Keamanan → aktifkan **Verifikasi 2 Langkah** → "Sandi aplikasi" → buat → salin 16 huruf (spasi boleh).
 
@@ -54,7 +54,7 @@ Tombol "Sign in with Google" otomatis muncul di layar SKIN → AKUN. Server memv
 - Perubahan di Google Console bisa butuh beberapa menit sampai ±1 jam untuk berlaku.
 
 ## Login Google di APK / EXE
-Tombol Google memakai skrip web Google (GSI) dan hanya jalan bila halaman game dibuka dari alamat `https://domain-kamu` yang terdaftar di **Authorized JavaScript origins**. Artinya: **versi web / PWA** (hosting statis di domain HTTPS) berjalan normal. Di **APK** (Capacitor) dan **EXE/Linux** (Electron) halaman dimuat dari `https://localhost` / `file://`, jadi tombol Google biasanya tidak muncul; pemain di sana memakai **login email (kode OTP)** dengan akun yang sama (email yang sama = akun yang sama).
+Tombol Google memakai skrip web Google (GSI) dan hanya jalan bila halaman game dibuka dari alamat `https://domain-kamu` yang terdaftar di **Authorized JavaScript origins**. Artinya: **versi web / PWA** (hosting statis di domain HTTPS) berjalan normal. Di **APK** (Capacitor) dan **EXE/Linux** (Electron) halaman dimuat dari `https://localhost` / `file://`, jadi tombol Google biasanya tidak muncul; tombol tetap bernama **Masuk dengan Google**, tetapi (sejak v10.144) caranya lewat **kode OTP**: pemain mengetik Gmail akun Google-nya, server mengirim kode 6 digit ke email itu, lalu pemain memasukkannya. Email yang sama = akun yang sama dengan login Google di web. **Wajib mengatur SMTP** di server (bagian 1); tanpa SMTP kode hanya tampil di konsol server. Foto akun Google (PAKAI FOTO GOOGLE) hanya tersedia bila pernah masuk lewat Google di web.
 
 ## Foto profil
 - Pilih salah satu dari 24 logo: `profile/avatar {tok, av}` (av 0..23).
@@ -84,3 +84,15 @@ Per platform:
 | EXE / Linux (Electron) | Asal `file://` tidak diterima Firebase; tetap pakai login email (OTP), atau buka browser sistem untuk alur masuk. |
 
 Yang dibutuhkan untuk mengaktifkan: konfigurasi web Firebase (apiKey, authDomain, projectId, appId), Web client ID, dan (untuk APK) `google-services.json` + SHA-1.
+
+
+## Foto & status Google (v10.144)
+Setelah masuk dengan Google, panel akun menampilkan **Terhubung Google: email** dan tombol **PAKAI FOTO GOOGLE**. Server mengambil foto 160x160 dari `lh*.googleusercontent.com` (hanya host itu, tanpa redirect, maks 60 KB) lalu menyimpannya sebagai foto profil biasa, jadi teman & pemain lain ikut melihatnya.
+
+## Login Google via Firebase — sudah terpasang di klien (v10.143)
+Klien memakai Firebase Auth (`signInWithPopup`) dan mengirim Google ID token ke `login/google`. Server tidak berubah.
+1. Firebase Console → buat proyek → **Authentication → Sign-in method → Google → Enable**.
+2. **Project settings → Your apps → Web** → salin `apiKey`, `authDomain`, `projectId`, `appId`, lalu isi `FB_CFG` di `client/game/index.html` (cari `const FB_CFG`). Kosong = tombol Google lama (GSI).
+3. Di tab Google (langkah 1) salin **Web client ID**, jalankan server dengan `GOOGLE_CLIENT_ID=<Web client ID>` (Fly: `fly secrets set GOOGLE_CLIENT_ID=...`).
+4. **Authentication → Settings → Authorized domains**: tambahkan domain tempat game dibuka (HTTPS). IP LAN & `file://` tidak bisa.
+5. Hanya web/PWA. APK/EXE: pakai login email, atau plugin `@capacitor-firebase/authentication`.
