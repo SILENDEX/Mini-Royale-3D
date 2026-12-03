@@ -1,3 +1,87 @@
+## v10.166 — Panah teman UAV dikembalikan
+- Panah teman di dalam zona UAV pada peta tampil lagi (pembatalan v10.165). Ikon drone UAV di peta tetap dihapus.
+
+## v10.165 — Panah teman UAV dihapus
+- Panah teman di dalam zona UAV pada peta dihilangkan. Zona UAV dan titik merah musuh di dalam zona tetap tampil.
+
+## v10.164 — Zona UAV kembali di peta, SJ di-nerf 50 m, titik merah SJ
+- **Perbaikan bug UAV di peta:** yang tampil lagi adalah **zona UAV** (lingkaran + titik pemain/teman di dalamnya). Yang dihapus dari peta hanya **ikon drone**-nya (dulu seluruh gambar UAV ikut mati).
+- **Nerf SJ: jangkauan menyusut jadi 50 m** (dulu efek 520 m, zona 140 m). Zona (peta NO SIGNAL, UAV jatuh) = 50 m. Tingkatan layar ikut diperkecil: luar 50–30 m (noise), sedang 30–15 m ("connection timeout"), dekat pusat 15–5 m (noise parah), pusat 0–5 m ("Connection Lost" + kontrol mati).
+- **Lokasi SJ di peta** ditandai **titik merah menyala**: muncul setiap 5 detik dan hilang dalam 1 detik (minimap & peta besar). Saat pemain di dalam zona 50 m peta tetap NO SIGNAL.
+
+## v10.163 — Perbaikan suara kadang hilang
+- Sistem audio kini **membuat ulang AudioContext otomatis** bila: statusnya `closed` (tidak bisa dihidupkan lagi), **jam audio beku padahal status "running"** (bug HP setelah telepon/ganti aplikasi/notifikasi), `resume()` gagal berulang, atau pembuatan awal gagal. Dulu suara mati permanen sampai game dimuat ulang.
+- Mesin kendaraan, sirene, dan suara panik ikut direset & dibuat ulang di konteks baru. Mode `playback` iOS diaktifkan bila tersedia.
+
+## v10.162 — Layar SJ memakai tampilan noise & teks merah layar mati
+- Layar noise dekat Drone SJ kini sama dengan layar noise saat mati (noise abu-abu dengan garis scan bergerak + scanline + vinyet gelap).
+- Tulisan **"connection timeout"** (kecil) dan **"Connection Lost"** (pusat) kini **merah** dengan glitch & kedip seperti tulisan Connection Lost saat mati.
+- Hanya tampilan noise dan teksnya yang ikut — **bukan** seluruh animasi mati (tanpa slow-motion, CRT mati, Mission Failed, suara/jolt).
+
+## v10.161 — Tulisan pusat SJ = "Connection Lost"
+- Di pusat Drone SJ (0–5 m) tulisannya kini **"Connection Lost"** dengan gaya yang sama persis seperti layar saat mati (merah, monospace, glitch & berkedip). Tulisan kecil "connection timeout" di jarak sedang/dekat tidak berubah.
+
+## v10.160 — Warna-warni di layar SJ dihapus
+- Bar warna dan noise berwarna pada efek layar dekat Drone SJ dihilangkan; noise kini abu-abu/hitam-putih saja. Tulisan "connection timeout" / "connection", tingkat noise, dan kontrol tetap sama.
+
+## v10.159 — Efek layar bertingkat di dekat Drone SJ, drone 1 m/s
+- **Kecepatan Drone SJ: 1 m/s** (dulu 6 m/s).
+- Efek layar berdasarkan jarak ke drone:
+  - **Luar** (520–260 m): noise bertahap seperti biasa, tanpa warna & tanpa tulisan.
+  - **Sedang** (260–90 m): noise + **warna-warni** (bar warna & noise berwarna); tulisan NO SIGNAL diganti tulisan kecil **"connection timeout"**.
+  - **Dekat pusat** (90–5 m): masih sama (warna-warni + "connection timeout") tapi **noise jauh lebih parah** (makin pekat, glitch/robekan lebih banyak, makin dekat makin parah).
+  - **Pusat** (0–5 m): noise maksimum, tulisan besar **"connection"**.
+- Radius **pusat** yang mengunci kontrol disamakan jadi **5 m** (dulu 35 m), supaya sama dengan area tulisan "connection".
+- Peta/minimap di zona SJ (≤140 m) tetap NO SIGNAL.
+
+## v10.158 — Pusat Signal Jammer mengunci kontrol
+- Pemain yang berada di **pusat Drone SJ** (radius 35 m dari titik tepat di bawah drone) **tidak bisa menginput apa pun ke karakternya**: gerak, lihat/kamera, tembak, lompat, reload, ganti senjata, pakai item, tas, kendaraan, dll. (keyboard, joystick, tombol layar, mouse, scroll semua diblokir).
+- Tombol jeda/menu tetap berfungsi. Kontrol pulih otomatis saat keluar dari pusat, atau saat SJ hancur/hilang. Pesan: "PUSAT SIGNAL JAMMER — kontrol karaktermu terputus!".
+
+## v10.157 — Label "SJ" di atas drone dihapus
+- Tulisan/label **"SJ · Signal Jammer · jarak"** yang melayang di atas **Drone SJ** dihapus supaya badan drone terlihat jelas dan tampilan tidak norak. Efek jammer (noise layar, NO SIGNAL, UAV jatuh) tidak berubah.
+
+## v10.156 — SJ setinggi UAV, eksekusi knock, kill milik yang knock
+- **Drone SJ** kini terbang di **ketinggian yang sama dengan UAV** (45 m, gerak naik-turun sama).
+- **UAV di kawasan SJ** kehilangan sinyal: **jatuh ke tanah sambil berputar & berasap lalu meledak**. Siapa pun yang terkena ledakan (radius 12 m) menerima **350 damage**. Tersinkron online (pesan `uvc`); feed: "UAV jatuh & meledak (zona SJ)".
+- **Pohon (Sedang/Tinggi/Ultra)**: tidak ada lagi **daun melayang** (kartu isian dulu acak di udara, kini menempel di dahan; sebaran kartu di ujung dahan dirapatkan). Tajuk kini **tersebar dari bawah sampai atas** dengan dahan bawah panjang & mendatar seperti pohon sungguhan, dan tajuk/pinus dipasang lebih rendah di batang.
+- **Kill dihitung dari yang membuat knock**, bukan penembak/eksekutor terakhir (juga kalau musuh knock dihabisi rekannya/ dieksekusi). Feed & banner kill ikut pemilik kill.
+- **Eksekusi**: musuh yang knock (≤2,6 m) bisa dieksekusi lewat **tombol tengkorak** (PC: tombol **Y**). Karakter menghadap musuh, mengangkat pisau lalu **menusukkannya ke kepala** (1,5 dtk, tidak bisa bergerak/menembak selama itu). Online: pemain lain melihat animasinya.
+- **Knock**: saat berhasil membuat musuh knock muncul **gambar knock + tulisan KNOCK** dan **dentuman kecil** (juga untuk knock pada pemain online).
+- **Airdrop = lootbox**: isinya kini satu lootbox di samping peti (tidak terhambur lagi), diambil satu per satu atau AMBIL SEMUA.
+- **AMBIL SEMUA** (airdrop & lootbox) **tidak menukar senjata** bila slot senjata penuh; senjata itu tetap di lootbox dan harus diambil manual lewat tombol AMBIL biasa.
+- **Pendaratan airdrop**: siapa pun yang berdiri di titik pendaratan (±2,4 m) terkena **300 damage** dan **terlempar**.
+- **Tutup lootbox/airdrop**: cukup tekan bagian kosong mana pun (di luar tombol dan baris barang).
+
+## v10.155 — SJ lebih progresif & abu-abu
+- Efek layar SJ **bertambah bertahap sejak ±520 m**: noise makin pekat saat mendekat → pola batang warna mulai tampak → di dalam zona muncul tulisan **NO SIGNAL** berkedip (bukan baru terasa saat masuk area). Peta/minimap tetap jadi NO SIGNAL di dalam zona.
+- Drone SJ kini **abu-abu**. Drone tidak ditandai di peta/minimap sama sekali; hanya penanda "SJ" di dunia 3D.
+
+## v10.153 — Drone SJ (Signal Jammer)
+- Penanda **"SJ · Signal Jammer · jarak"** selalu tampil di atas drone (juga dari jauh dan menembus kabut), ukurannya membesar mengikuti jarak.
+- Drone baru **SJ** selain UAV (ungu, label "SJ", parabola, cincin gelombang magenta). Terbang melintasi peta (muncul sekitar tiap 2,5–3,5 menit, hanya 1 sekaligus).
+- **Makin dekat → layar makin seperti TV tanpa sinyal** (noise + garis, mulai ±330 m, HUD tetap terbaca). **Masuk zonanya (140 m) → minimap & peta besar berubah jadi layar TV bertuliskan NO SIGNAL.**
+- **Bisa hancur**: ditembak, ledakan/granat (HP 350). Setelah hancur efek hilang. Feed: "X × SJ". Tersinkron antar pemain online (pesan sj / sjh / sjx).
+
+## v10.151 — TV Tower
+- Peta Vivid: **TV Tower** kini berupa menara TV sungguhan: batang beton langsing, kabin observasi bulat dengan pita kaca, **4 layar TV raksasa** (pola batang warna bertuliskan "NO SIGNAL"), parabola, dan antena merah-putih bersinar. Bukan lagi tiang bergaris seperti bangunan radio. Tabrakan tetap (pondasi, batang, kabin).
+
+## v10.150 — Nama rekan tidak gepeng & tidak tertutup
+- Label nama rekan kini dipasang di dunia game (bukan menempel di badan), jadi **tidak ikut miring/gepeng saat berenang atau tiarap**, selalu di atas kepala, tidak terpengaruh kabut, dan **tidak tertutup dinding / objek 3D**.
+
+## v10.149 — Login Google lewat browser
+- APK/EXE: **Masuk dengan Google** membuka **browser** untuk memilih akun Google (seperti login Google umumnya), lalu login selesai otomatis saat kembali ke game. Server: `login/google/start|complete|poll`, halaman `google-auth.html`. Aktif bila server mengisi `GOOGLE_AUTH_PAGE`; kalau tidak, tetap dialog kode OTP. Tambahan dependensi `@capacitor/browser`. Panduan di `server/AUTH.md`.
+
+## v10.148 — Nama rekan setim
+- Di dalam game **hanya nama rekan setim** yang tampil (nama musuh tidak lagi muncul). Label lebih mencolok: bingkai tebal + panah ke bawah, tembus dinding, membesar di kejauhan, dan **warnanya sama dengan warna panah rekan itu di minimap**. Saat rekan knock, nama jadi kuning dengan bar HP.
+
+## v10.145 — Party & Google OTP
+- **TEMAN** pindah ke bar atas lobi (dengan ikon). Tombol BUAT ROOM / kode room dihapus dari layar TEMAN.
+- **Party** gaya game lain: panel PARTY di kanan lobi (4 slot, mahkota = ketua). Tekan UNDANG di samping teman online (atau tombol + di slot) → party dibuat otomatis, teman menerima popup TERIMA/TOLAK di lobinya dan langsung masuk party tanpa layar room lama. Ketua menekan **MULAI PARTY** (mode/map sesuai pilihan lobi, kekurangan pemain diisi bot); anggota menunggu. Selesai match kembali ke lobi dengan party tetap utuh. Layar room lama hanya dipakai mode LAN.
+- Anggota party tampil sebagai karakter (skin masing-masing) + nama di lobi semua anggota.
+- **Masuk dengan Google** di APK/EXE membuka dialog sendiri: ketik Gmail → kode OTP dikirim → masuk. Tidak lagi melewati form email biasa.
+- `server/start-termux.sh` + `.env.example` untuk mengisi SMTP dan sandi admin dengan mudah.
+
 ## v10.144 — Login Google di APK/EXE
 - Di APK/EXE tombol **Masuk dengan Google** tetap ada (namanya tidak berubah), tetapi verifikasinya kini lewat **kode OTP 6 digit** yang dikirim ke Gmail pemain, bukan popup Google. Di web tetap popup Google. Server tidak berubah; SMTP wajib diatur agar kode terkirim.
 

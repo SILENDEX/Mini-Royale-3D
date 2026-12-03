@@ -54,7 +54,7 @@ Tombol "Sign in with Google" otomatis muncul di layar SKIN → AKUN. Server memv
 - Perubahan di Google Console bisa butuh beberapa menit sampai ±1 jam untuk berlaku.
 
 ## Login Google di APK / EXE
-Tombol Google memakai skrip web Google (GSI) dan hanya jalan bila halaman game dibuka dari alamat `https://domain-kamu` yang terdaftar di **Authorized JavaScript origins**. Artinya: **versi web / PWA** (hosting statis di domain HTTPS) berjalan normal. Di **APK** (Capacitor) dan **EXE/Linux** (Electron) halaman dimuat dari `https://localhost` / `file://`, jadi tombol Google biasanya tidak muncul; tombol tetap bernama **Masuk dengan Google**, tetapi (sejak v10.144) caranya lewat **kode OTP**: pemain mengetik Gmail akun Google-nya, server mengirim kode 6 digit ke email itu, lalu pemain memasukkannya. Email yang sama = akun yang sama dengan login Google di web. **Wajib mengatur SMTP** di server (bagian 1); tanpa SMTP kode hanya tampil di konsol server. Foto akun Google (PAKAI FOTO GOOGLE) hanya tersedia bila pernah masuk lewat Google di web.
+Di APK/EXE tombol Google membuka dialog OTP sendiri (lihat di bawah). Tombol Google web memakai skrip web Google (GSI) dan hanya jalan bila halaman game dibuka dari alamat `https://domain-kamu` yang terdaftar di **Authorized JavaScript origins**. Artinya: **versi web / PWA** (hosting statis di domain HTTPS) berjalan normal. Di **APK** (Capacitor) dan **EXE/Linux** (Electron) halaman dimuat dari `https://localhost` / `file://`, jadi tombol Google biasanya tidak muncul; tombol tetap bernama **Masuk dengan Google**, tetapi (sejak v10.144) caranya lewat **kode OTP**: pemain mengetik Gmail akun Google-nya, server mengirim kode 6 digit ke email itu, lalu pemain memasukkannya. Email yang sama = akun yang sama dengan login Google di web. **Wajib mengatur SMTP** di server (bagian 1); tanpa SMTP kode hanya tampil di konsol server. Foto akun Google (PAKAI FOTO GOOGLE) hanya tersedia bila pernah masuk lewat Google di web.
 
 ## Foto profil
 - Pilih salah satu dari 24 logo: `profile/avatar {tok, av}` (av 0..23).
@@ -96,3 +96,18 @@ Klien memakai Firebase Auth (`signInWithPopup`) dan mengirim Google ID token ke 
 3. Di tab Google (langkah 1) salin **Web client ID**, jalankan server dengan `GOOGLE_CLIENT_ID=<Web client ID>` (Fly: `fly secrets set GOOGLE_CLIENT_ID=...`).
 4. **Authentication → Settings → Authorized domains**: tambahkan domain tempat game dibuka (HTTPS). IP LAN & `file://` tidak bisa.
 5. Hanya web/PWA. APK/EXE: pakai login email, atau plugin `@capacitor-firebase/authentication`.
+
+
+## Login Google lewat BROWSER di APK/EXE (v10.149)
+Di APK/EXE tombol **Masuk dengan Google** membuka **browser** (Chrome Custom Tab di Android, browser bawaan di EXE/Linux), pemain memilih akun Google seperti biasa, lalu kembali ke game dan login selesai otomatis. Cara kerja: server memberi `sid` sekali pakai → game membuka halaman `google-auth.html` di browser → halaman login Google (Firebase) lalu mengirim token ke server → game menunggu (polling) sampai selesai.
+
+Pengaturan (sekali saja):
+1. Pilih tempat halaman `server/google-auth.html`:
+   - **Server sendiri** (butuh alamat server tetap, mis. `https://dead-dumb-server.fly.dev`): set env `GOOGLE_AUTH_PAGE=self` (halaman tersedia di `/auth/google`).
+   - **Hosting statis tetap** (GitHub Pages / Netlify / Firebase Hosting, **cocok untuk uji dengan Cloudflare Tunnel yang alamatnya berubah-ubah**): unggah `google-auth.html` (ganti nama jadi `index.html` bila perlu), lalu set env `GOOGLE_AUTH_PAGE=https://domain-halaman-kamu/`.
+2. Firebase Console → Authentication → Settings → **Authorized domains** → tambahkan domain halaman itu (tanpa https://). Firebase tidak mendukung wildcard, jadi domainnya harus tetap.
+3. Pastikan provider **Google** aktif di Firebase Authentication, dan `GOOGLE_CLIENT_ID` server = Web client ID proyek Firebase (bawaan sudah benar).
+4. Restart server. Di terminal admin `status` / saat `me` terbaca, game otomatis memakai alur browser.
+
+Tanpa `GOOGLE_AUTH_PAGE`, APK/EXE memakai dialog **kode OTP** ke Gmail (lihat atas). Tombol bisa dipakai juga bila layar menunggu menampilkan "PAKAI KODE OTP".
+Build APK: `@capacitor/browser` sudah ditambahkan ke `client/package.json`; jalankan lagi `npm install` + `npm run android:sync`.

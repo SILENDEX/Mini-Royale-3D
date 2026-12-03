@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk dengan Google · Dead Dumb</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1117;color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px;box-sizing:border-box}
+.c{width:min(92vw,380px)}h1{font-size:22px;margin:0 0 6px}p{margin:8px 0;color:#b8c4d2;line-height:1.4}b{color:#fff}
+button{margin-top:14px;width:100%;padding:14px;border:0;border-radius:10px;background:#fff;color:#222;font:700 16px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+button:disabled{opacity:.6}#m{min-height:1.4em;margin-top:12px;color:#ffd23a;font-size:14px}.ok{color:#3dff6a!important;font-size:17px!important}
+</style></head><body><div class="c">
+<h1>Dead Dumb</h1>
+<p>Masuk dengan akun Google untuk game di server <b id="h">…</b></p>
+<button id="b" type="button"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Masuk dengan Google</button>
+<p id="m"></p>
+<p style="font-size:12px;opacity:.7">Setelah berhasil, kembali ke aplikasi Dead Dumb. Login akan selesai otomatis.</p>
+</div>
+<script>
+/* Halaman jembatan: login Google di browser, lalu kirim token ke server game. Dibuka dari APK/EXE dengan #sid=...&srv=https://alamat-server
+   Domain halaman ini HARUS ada di Firebase Console -> Authentication -> Settings -> Authorized domains. */
+var FB_CFG={apiKey:'AIzaSyAV8wQK4A_EqiHmAI8HNHAe0xWpLP99v40',authDomain:'dead-dumb.firebaseapp.com',projectId:'dead-dumb',appId:'1:313557034548:web:d6dec21b313587e00ccc61'},FB_V='10.12.2';
+var Q={};location.hash.replace(/^#/,'').split('&').forEach(function(x){var i=x.indexOf('=');if(i>0)Q[x.slice(0,i)]=decodeURIComponent(x.slice(i+1))});
+var sid=/^[a-f0-9]{32}$/.test(Q.sid||'')?Q.sid:'',srv=(Q.srv||(location.pathname.indexOf('/auth/google')===0?location.origin:'')).replace(/\/+$/,'');
+var $=function(i){return document.getElementById(i)},msg=function(t,ok){$('m').textContent=t||'';$('m').className=ok?'ok':''};
+var okSrv=/^https?:\/\/[\w.\-]+(:\d+)?$/i.test(srv);$('h').textContent=okSrv?srv.replace(/^https?:\/\//,''):'(tidak dikenal)';
+if(!sid||!okSrv){$('b').disabled=true;msg('Tautan tidak valid. Buka ulang dari tombol "Masuk dengan Google" di game.')}
+function add(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function done(idt){msg('Menyelesaikan login…');
+var r=await fetch(srv+'/api/login/google/complete',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({sid:sid,credential:idt})});var j={};try{j=await r.json()}catch(e){}
+if(j&&j.ok){$('b').style.display='none';msg('Berhasil! Kembali ke aplikasi Dead Dumb.',1)}else{msg((j&&j.err)||'Server tidak terhubung');$('b').disabled=false}}
+$('b').onclick=async function(){$('b').disabled=true;msg('Membuka login Google…');
+try{await add('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-app-compat.js');await add('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-auth-compat.js');
+if(!firebase.apps.length)firebase.initializeApp(FB_CFG);var pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+var a=firebase.auth();var r=await a.signInWithPopup(pr).catch(function(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){return a.signInWithRedirect(pr).then(function(){return null})}throw e});
+if(!r)return;var idt=r.credential&&r.credential.idToken;if(!idt)throw{code:'no-id-token'};try{await a.signOut()}catch(e){}await done(idt)}
+catch(e){var c=(e&&e.code)||'';msg(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'Login dibatalkan.':c==='auth/unauthorized-domain'?'Domain halaman ini belum diizinkan di Firebase (Authorized domains).':'Login gagal'+(c?' ('+c+')':''));$('b').disabled=false}};
+/* kembali dari signInWithRedirect */
+(async function(){if(!sid||!okSrv||!/[?&#]/.test(location.href))return;try{if(sessionStorage.getItem('dd_rd')!==sid)return}catch(e){return}
+try{await add('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-app-compat.js');await add('https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-auth-compat.js');if(!firebase.apps.length)firebase.initializeApp(FB_CFG);
+var r=await firebase.auth().getRedirectResult();var idt=r&&r.credential&&r.credential.idToken;if(idt){$('b').disabled=true;sessionStorage.removeItem('dd_rd');await done(idt)}}catch(e){}})();
+$('b').addEventListener('click',function(){try{sessionStorage.setItem('dd_rd',sid)}catch(e){}},true);
+</script></body></html>

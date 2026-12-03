@@ -13,7 +13,9 @@ const SMTP_OK = !!(SMTP.host && SMTP.user && SMTP.pass);
 const APP = process.env.APP_NAME || 'Dead Dumb';
 const OTP_TTL = 10 * 60e3, OTP_TRIES = 5, RESEND_MS = 60e3, HOURLY = 5;
 
-const config = () => ({ google: GOOGLE, mail: SMTP_OK });
+// Halaman jembatan login Google di browser (APK/EXE): URL halaman, atau 'self' = /auth/google di server ini. Kosong = APK/EXE memakai kode OTP.
+const PAGE = (process.env.GOOGLE_AUTH_PAGE || '').trim();
+const config = () => ({ google: GOOGLE, mail: SMTP_OK, page: PAGE });
 
 // ---------------- kirim email (SMTP minimal: implicit TLS 465 / STARTTLS 587) ----------------
 function smtpSend(to, subject, text) {
@@ -97,14 +99,43 @@ function tokenInfo(idToken) {
     rq.setTimeout(8000, () => { rq.destroy(); res(null); }); rq.on('error', () => res(null));
   });
 }
-async function googleLogin(tok, credential) {
+async function verifyGoogle(credential) {
   if (!GOOGLE) return { err: 'Login Google belum diaktifkan oleh admin server' };
   credential = String(credential || ''); if (credential.length < 100 || credential.length > 4000) return { err: 'Token Google tidak valid' };
   const j = await tokenInfo(credential);
   if (!j || j.error) return { err: 'Token Google ditolak' };
   const iss = j.iss === 'accounts.google.com' || j.iss === 'https://accounts.google.com';
   if (j.aud !== GOOGLE || !iss || !(+j.exp * 1000 > Date.now()) || !(j.email_verified === true || j.email_verified === 'true') || !j.email || !j.sub) return { err: 'Token Google tidak sah' };
-  return store.login(tok, j.email, j.sub, j.picture);
+  return { email: j.email, sub: j.sub, picture: j.picture };
+}
+async function googleLogin(tok, credential) {
+  const v = await verifyGoogle(credential); if (v.err) return v;
+  return store.login(tok, v.email, v.sub, v.picture);
+}
+
+// ---------------- Login Google lewat BROWSER (APK/EXE) ----------------
+// 1) app: start {tok} -> sid  2) app membuka halaman login Google di browser (sid di URL)  3) halaman: complete {sid, credential}  4) app: poll {sid, tok} sampai selesai.
+// sid acak 128-bit, sekali pakai, berlaku 5 menit, terikat ke token akun perangkat yang memulainya.
+const pend = new Map(), SID_TTL = 5 * 60e3;
+setInterval(() => { const n = Date.now(); for (const [k, e] of pend) if (n > e.exp) pend.delete(k); }, 60e3).unref();
+function googleStart(tok) {
+  if (!GOOGLE) return { err: 'Login Google belum diaktifkan oleh admin server' };
+  if (!/^[a-f0-9]{32,64}$/i.test(String(tok || ''))) return { err: 'Token tidak valid' };
+  if (pend.size >= 500) return { err: 'Server sibuk, coba lagi sebentar' };
+  const sid = crypto.randomBytes(16).toString('hex'); pend.set(sid, { tok: String(tok), exp: Date.now() + SID_TTL, g: null });
+  return { ok: 1, sid, ttl: SID_TTL / 1000 };
+}
+async function googleComplete(sid, credential) {
+  const e = pend.get(String(sid || '')); if (!e || Date.now() > e.exp) return { err: 'Sesi login kedaluwarsa. Ulangi dari game.' };
+  if (e.g) return { err: 'Sesi ini sudah dipakai.' };
+  const v = await verifyGoogle(credential); if (v.err) return v;
+  if (pend.get(String(sid)) !== e || e.g) return { err: 'Sesi ini sudah dipakai.' };
+  e.g = v; return { ok: 1 };
+}
+function googlePoll(sid, tok) {
+  const e = pend.get(String(sid || '')); if (!e || Date.now() > e.exp || e.tok !== String(tok || '')) return { err: 'Sesi login tidak ditemukan / kedaluwarsa' };
+  if (!e.g) return { wait: 1 };
+  pend.delete(String(sid)); return store.login(e.tok, e.g.email, e.g.sub, e.g.picture);
 }
 
 // Ambil foto akun Google (JPEG 160x160) untuk dijadikan foto profil. Hanya host googleusercontent.com, tanpa redirect, maks 60 KB.
@@ -121,4 +152,4 @@ function fetchGooglePhoto(url) {
   });
 }
 
-module.exports = { fetchGooglePhoto, config, emailStart, emailVerify, googleLogin, smtpSend, SMTP_OK };
+module.exports = { fetchGooglePhoto, config, emailStart, emailVerify, googleLogin, googleStart, googleComplete, googlePoll, smtpSend, SMTP_OK };

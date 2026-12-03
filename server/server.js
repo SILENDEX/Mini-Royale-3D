@@ -51,6 +51,9 @@ function api(req, res, name) {
       else if (name === 'login/email/start') r = limited(ip, 'ls', 6) ? { err: 'Terlalu banyak permintaan kode, tunggu sebentar' } : auth.emailStart(m.email);
       else if (name === 'login/email/verify') r = limited(ip, 'lv', 12) ? { err: 'Terlalu banyak percobaan, tunggu sebentar' } : auth.emailVerify(m.tok, m.email, m.code);
       else if (name === 'login/google') r = limited(ip, 'lg', 12) ? { err: 'Terlalu banyak percobaan, tunggu sebentar' } : auth.googleLogin(m.tok, m.credential);
+      else if (name === 'login/google/start') r = limited(ip, 'gs', 10) ? { err: 'Terlalu banyak percobaan, tunggu sebentar' } : auth.googleStart(m.tok);
+      else if (name === 'login/google/complete') r = limited(ip, 'gc', 12) ? { err: 'Terlalu banyak percobaan, tunggu sebentar' } : auth.googleComplete(m.sid, m.credential);
+      else if (name === 'login/google/poll') r = limited(ip, 'gq', 90) ? { err: 'Terlalu cepat' } : auth.googlePoll(m.sid, m.tok);
       else if (name === 'logout') r = store.logout(m.tok);
       else if (name === 'spin') r = limited(ip, 'spin', 40) ? { err: 'Spin terlalu cepat' } : store.spin(m.tok, m.box);
       else if (name === 'equip') r = store.equip(m.tok, m.skin);
@@ -101,6 +104,10 @@ const server = http.createServer((req, res) => {
     if (!buf) { res.writeHead(404, { 'access-control-allow-origin': '*' }); return res.end('404'); }
     res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': buf.length, 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' });
     return res.end(req.method === 'HEAD' ? undefined : buf);
+  }
+  if (u === '/auth/google') {   // halaman jembatan login Google (dibuka dari APK/EXE di browser)
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+    return fs.readFile(path.join(__dirname, 'google-auth.html'), (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }); res.end(req.method === 'HEAD' ? undefined : b); });
   }
   if (u === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (term.http(req, res, u === '/' && !ROOT ? '/term' : u, clientIp(req), runner)) return;
