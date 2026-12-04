@@ -1,3 +1,44 @@
+## v10.174 — Item lempar baru: Drone
+- **Drone** (item lempar, ikon drone): slot **maksimal 1**. Bisa ditemukan sebagai loot (tidak dipakai/diambil bot). Pegang lewat slot lempar lalu tombol **TEMBAK** = terbangkan.
+- Drone naik ke **ketinggian 30 m** (dari posisi berdirimu) lalu **terbang lurus** ke arah bidikan. **Menabrak apa pun** (bangunan, tanah, gunung, pemain, kendaraan, batas peta) → **meledak: damage 100** untuk semua dalam radius 7 m (tercatat di kill feed dengan ikon drone). Batas waktu terbang 120 dtk (lalu jatuh).
+- **Kamera Drone**: selama drone ada, muncul **tombol berlogo drone di HUD** (di PC juga tombol **V**). Ditekan → tampilan kamera drone dengan **efek layar yang sama seperti saat menonton pemain lain** (scanline CRT, noise, glare, REC) + info ketinggian/jarak. HUD disembunyikan.
+- **Menutup kamera**: cukup **ketuk area kosong** layar (atau Esc/V di PC). Drone tetap terbang. Bila drone meledak saat ditonton → layar **Connection Lost** (TV noise + tulisan merah, bunyi sama dengan layar mati), ketuk area kosong untuk menutup.
+- **Dua drone**: menerbangkan drone kedua saat yang pertama masih terbang → **drone pertama jatuh dan meledak** (damage 100 juga).
+- Online: drone tampil di pemain lain (visual); damage dihitung di pihak pemilik, seperti item lempar lain.
+- Catatan: posisi tombol Drone tetap (kanan-bawah, di atas tombol lompat) dan belum bisa digeser di ATUR POSISI TOMBOL.
+
+## v10.173 — Bot hemat (logika sederhana untuk bot yang tidak ter-render)
+- Bot yang **di luar kamera / jarak pandang** (memakai penentu terlihat yang sama dengan v10.172) kini memakai **logika sederhana**: tanpa melihat, membidik, menembak, melempar. Hanya mencari tujuan (loot / zona aman) dan **menghindari zona Danger, radiasi nuklir & luar zona aman** (tujuan yang berbahaya diganti titik aman di dalam zona).
+- **Ketemu musuh** (sesama bot hemat, <45 m, ada garis pandang) → keduanya berhenti saling berhadapan; setelah **10 detik** pemenang **dihitung acak** (condong ke HP + armor; `BLITE.fair=1` = murni 50/50). Yang kalah mati/knock (kill tercatat di feed & kotak loot jatuh), pemenang kehilangan 10–50% HP (tidak sampai mati).
+- **Kembali jadi bot biasa** bila: ter-render (jeda 1,5 dtk), ada pemain/bot penuh (bukan hemat, termasuk Mr-Dummy) dalam 110 m, pemain online lain dalam 360 m, teman knock dalam 70 m, kena damage (8 dtk), naik kendaraan / di udara / knock / terlempar. Duel yang sedang berjalan dibatalkan.
+- **Syarat hemat: tidak ter-render oleh pemain mana pun di match** — kamera sendiri (kerucut pandang + jarak kabut) dan pemain online lain (dalam 360 m, atau berapa pun jaraknya bila ia di udara / di ketinggian >25 m).
+- **Mr-Dummy tidak pernah hemat.** Bot hemat tidak naik kendaraan.
+- Refactor: pemilihan tujuan (`botGoal`) dan gerak (`botStep`) dipisah dari `ai()` agar dipakai bersama; perilaku bot biasa tidak berubah. Pengaturan di konstanta `BLITE`.
+
+## v10.172 — Animasi di luar kamera & jarak pandang dinonaktifkan
+- Animasi **pemain & bot** (pose jalan/lari, reload, medkit, parasut, mati), **kendaraan** (suspensi, roda, asap, api, percikan), **efek skin**, **asap granat**, **api molotov**, **baling-baling pesawat**, **Drone SJ/UAV**, **Life Statue**, dan asap menara rusak kini hanya diproses bila **terlihat kamera dan dalam jarak pandang (kabut)**.
+- Objek dalam **12 m** dari kamera tetap dianimasikan (agar bayangan dekat tidak membeku).
+- Tidak berubah: posisi, fisika, damage, AI bot, timer, **suara langkah** musuh di belakang, karakter sendiri/target tontonan, dan pemain yang sedang terlempar.
+
+## v10.171 — Kunci kontrol & "Connection Lost" sama-sama 0–15 m
+- Di jarak **0–15 m** dari pusat Drone SJ pemain terkunci dan layar menampilkan **"Connection Lost"** (merah) dengan noise maksimum. Dekat pusat kini 45–15 m.
+
+## v10.170 — Perbaikan bug tembus gunung, terlempar & kena fall damage
+- **Penyebab:** saat pemain/bot mendorong ke lereng gunung yang curam, fisika menganggap posisi barunya "di dalam gunung" lalu menganggap tidak ada tanah, sehingga kecepatan jatuh (`vy`) terus bertambah tiap frame walau posisinya ditolak kembali. Akhirnya pemain "terlempar" ke permukaan lereng dengan kecepatan jatuh besar dan terkena **damage jatuh**.
+- **Perbaikan:** bila gerakan ditolak lereng, tanah dihitung dari posisi lama yang valid (pemain tetap menapak, tanpa gravitasi menumpuk). Bila benar-benar terbenam di gunung (spawn/teleport/glitch), pemain dikeluarkan ke permukaan dengan kecepatan jatuh 0 sehingga **tidak kena fall damage**. Fall damage asli (jatuh dari tebing/terjun) tidak berubah.
+
+## v10.169 — Kontrol terkunci dari jarak 0–15 m
+- Radius kunci kontrol di pusat Drone SJ diperlebar dari 5 m jadi **15 m**. Tulisan "Connection Lost" tetap di 0–5 m.
+
+## v10.168 — Buff SJ: jangkauan 150 m, kecepatan 10 m/s
+- **Jangkauan SJ kembali jadi 150 m** (dulu 50 m). Zona (peta NO SIGNAL, UAV jatuh) = 150 m. Tingkatan layar disesuaikan: luar 150–90 m (noise), sedang 90–45 m ("connection timeout"), dekat pusat 45–5 m (noise parah), pusat 0–5 m ("Connection Lost" + kontrol mati).
+- **Kecepatan Drone SJ: 10 m/s** (dulu 1 m/s).
+
+## v10.167 — Culling kamera untuk air/laut (lebih lancar)
+- Mesh **laut, sungai, dan pantai** dulu satu mesh raksasa tanpa culling, jadi seluruh laut ikut digambar tiap frame termasuk yang **di belakang pemain**. Kini dipecah jadi petak ±250–300 m dengan batas culling per petak: **petak di luar/di belakang pandangan kamera tidak digambar lagi**.
+- Tampilan air tidak berubah (material, shader, urutan render sama; atribut GPU dipakai bersama sehingga memori tidak bertambah). Bila pemecahan gagal, otomatis kembali ke mesh utuh.
+- Objek lain (pohon, bangunan, rumput per chunk; pemain, bot, kendaraan) sudah di-cull sesuai pandangan kamera dan tidak diubah.
+
 ## v10.166 — Panah teman UAV dikembalikan
 - Panah teman di dalam zona UAV pada peta tampil lagi (pembatalan v10.165). Ikon drone UAV di peta tetap dihapus.
 
