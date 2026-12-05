@@ -7,6 +7,8 @@ const { startRelay } = require('../lan/lan-relay.js');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// v10.181: pakai GPU penuh (termasuk GPU diskrit) dan jangan perlambat game saat jendela tertutup sebagian
+for (const s of ['ignore-gpu-blocklist', 'enable-gpu-rasterization', 'enable-zero-copy', 'force_high_performance_gpu', 'disable-renderer-backgrounding']) app.commandLine.appendSwitch(s);
 if (process.platform === 'linux' && process.env.APPIMAGE) app.commandLine.appendSwitch('no-sandbox');   // AppImage tanpa chrome-sandbox yang setuid
 if (!app.requestSingleInstanceLock()) app.quit();
 

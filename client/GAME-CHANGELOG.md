@@ -1,3 +1,75 @@
+## v10.184 — Dinding bisa hancur (Bom Tempel, Bazooka, Nuke)
+- **Bom Tempel & Bazooka**: dinding bangunan pecah jadi balok-balok (susunan bata bergeser). Balok dalam radius ledakan (3,8 m / 3,2 m, tepi lubang bergerigi) terlepas jadi **puing berfisika** (jatuh, memantul, berguling, menumpuk) + serpihan kecil, debu, dan suara runtuhan. Lubang bisa dilewati pemain/bot dan peluru.
+- Balok yang kehilangan penopang (menjorok >±3,4 m / lintel di atas jendela tanpa tumpuan) **runtuh bertahap**. Sisa dinding bisa dihancurkan lagi. Ledakan terhalang dinding lain hanya merusak dinding terdekat.
+- **Bangunan spesial** (Bhayangkara, Flame Tower, Factory, Andromeda, Borneo Village, Cakra, Market, serta bangunan spesial Vivid) ikut bisa hancur: dinding & pilar pecah jadi balok, pelat lantai/atap jadi ubin, benda padat (patung, tiang antena, meja) pecah jadi puing. Benda di atas yang kehilangan >50% tumpuan ikut jatuh (berantai). Silinder Flame Tower tetap utuh (kolisi tersembunyi).
+- **Lantai & atap** (pelat tipis bangunan) bisa dibobol: pecah jadi ubin; ubin di tepi lubang tertopang, ubin yang menggantung runtuh. Pemain bisa jatuh lewat lubang lantai.
+- **Jembatan**: jembatan utama runtuh oleh 5 Bom Tempel atau 10 Bazooka (campuran dihitung proporsional: 1 bazooka = ½ bom), jembatan kecil oleh 1 Bom Tempel atau 1 Bazooka. Tiap bom melontarkan serpihan; saat runtuh dek/pagar/tiang pecah jadi puing berfisika yang tenggelam ke sungai.
+- **Nuke**: semua dinding + atap/lantai atas bangunan dalam zona (radius 200 m) hancur mengikuti gelombang kejut, puing terlempar jauh; loot di lantai atas jatuh ke tanah.
+- **Reset**: kerusakan hanya di dunia match berjalan; `init()` membangun ulang dunia tiap match/babak sehingga semua kembali utuh. Pecahan deterministik (hash posisi ledakan) agar sama di semua pemain online.
+
+## v10.183 — Factory (Green Island) tidak hancur total
+- Pabrik kini **utuh**: dinding tinggi penuh (4,7 m), atap hampir menyeluruh, tiang berdiri, **pintu 4 m di tengah tiap dinding**.
+- **Hanya satu sudut yang hancur** (dipilih acak per seed): dinding di sudut itu runtuh jadi puing bertingkat, tiang & atap di sekitarnya roboh, ada tumpukan beton, pelat atap jatuh miring (bisa dinaiki) dan besi mencuat.
+
+## v10.182c — Ragdoll langsung saat jatuh dari ketinggian
+- Begitu karakter melangkah / terpeleset dari tepi yang tingginya **≥ 6,4 m** (ambang `RG_FALL_H` = `RG_FALL_V`²/40), **ragdoll langsung aktif** dari tepi — tidak lagi animasi jatuh biasa dulu lalu berubah jadi ragdoll di udara.
+- Tinggi jatuh diperkirakan dari permukaan di bawah dan di titik jatuh yang diperkirakan (ikut kecepatan mendatar), jadi lompat ke atap/lantai yang lebih rendah tidak memicu ragdoll. Tidak berlaku di air, saat terjun dari pesawat/parasut, atau naik kendaraan. Pemicu kecepatan jatuh lama tetap jadi cadangan.
+
+## v10.182b — Animasi bangun dari ragdoll
+- Bangun kini menyesuaikan pose terkapar: **telungkup** = menumpu tangan, lutut ditarik; **telentang** = lutut ditekuk, bangkit duduk; lalu **jongkok** dan berdiri. Durasi 1,35 dtk (`RG_UP`).
+- Anggota badan bergerak **bergantian** (tangan dulu, kaki, badan, kepala menyusul), bukan serempak; pinggul turun saat jongkok lalu naik.
+- Arah hadap mengikuti badan (telungkup = arah kepala, telentang = arah kaki) lalu berputar halus ke arah bidik. Kaki menapak di tempat, tidak meluncur.
+
+## v10.182 — Ragdoll fisika sungguhan
+- **Ragdoll diganti total**: sebelumnya hanya satu badan kaku yang salto lalu pose tangan/kaki diskrip (terasa seperti animasi biasa). Sekarang badan = **15 titik massa + sendi** (simulasi Verlet): kepala, leher, bahu, siku, tangan, pinggul, lutut, kaki.
+- Momentum awal (lari, tabrakan mobil, jatuh) + putaran acak diberikan ke tiap titik → badan **berguling, terpental, meluncur**, anggota badan terayun & terseret sendiri. Pose akhir **berbeda tiap kali** (telungkup/telentang/miring).
+- Tabrakan dengan **tanah, lereng gunung, atap & dinding bangunan** (badan bisa membentur dinding atau mendarat di atap). Lutut/siku tidak bisa patah ke arah terbalik; tungkai tidak menembus badan.
+- Setelah berhenti bergerak badan **diam 1 detik** (`RG_LIE`), lalu bangun halus (`RG_UP`). Maksimal 3,2 dtk berguling setelah menyentuh tanah.
+- Posisi pemain/bot mengikuti badan; pemain lain di online dianimasikan lokal & ditarik ke posisi jaringan.
+
+## v10.181 — Mode Aplikasi vs Mode Uji
+- Satu `index.html`, dua mode. **Aplikasi** (APK/EXE/Linux, terdeteksi otomatis): resolusi render maks 100% (85% di layar sentuh), batas 60 FPS di layar sentuh, efek blur latar dimatikan. Diterapkan sekali; bisa diubah lagi di Pengaturan > Grafis.
+- **Uji** (browser): tidak berubah. Tambahkan `?app=1` di alamat untuk mencoba mode aplikasi.
+- Resolusi otomatis tetap default mati.
+- EXE/Linux: flag GPU Electron. APK: ditandai sebagai game.
+
+## v10.180 — Ragdoll
+- **Pemicu**: (1) jatuh dari ketinggian (kecepatan jatuh ≥ 16 m/dtk ≈ 6,4 m; **tidak** berlaku untuk terjun dari pesawat / parasut), (2) **tertabrak mobil** (≥ 30 km/j), (3) **turun dari kendaraan yang melaju > 30 km/j**, termasuk terlempar saat kendaraan bertabrakan.
+- **Ragdoll**: badan berputar bebas di udara dan tangan, siku, paha, betis, tulang belakang & kepala terayun pasif (pendulum + hambatan udara) — bukan lagi animasi salto biasa. Saat mendarat, anggota badan jatuh lemas ke pose terkapar acak (telungkup/telentang).
+- **Diam 1 detik** setelah menyentuh tanah (pose benar-benar beku), baru bangun (±0,8 dtk). Berlaku untuk pemain, bot, dan terlihat pemain lain di online.
+- Selama ragdoll: tidak bisa menembak, reload, melempar item, atau memakai medkit.
+- Atur di kode: `RG_FALL_V` (ambang jatuh), `RG_SETTLE`, `RG_LIE` (lama diam, 1 dtk), `RG_UP` (lama bangun).
+
+## v10.179 — UI premium: Pengaturan & Teman
+- **Pengaturan**: panel kaca dengan header (ikon, judul, tombol tutup X), tab LAYOUT/AUDIO/SENSITIVITAS/GRAFIS berbentuk segmented control, tiap opsi berupa baris kartu, **slider berwarna dengan progres** + nilai dalam pill, dropdown bergaya, blok kode CoC rapi, tombol LANJUT MAIN/TUTUP besar di footer, tombol reset berwarna merah.
+- **Teman** (aksen cyan): kartu **ID KAMU** (besar, tombol SALIN), kolom tambah teman, kartu undangan & permintaan, daftar teman dengan avatar, **titik status online** bercahaya, tombol GABUNG/TERIMA (hijau), UNDANG (cyan), TOLAK/HAPUS (merah), ringkasan "n online · n teman" di header. Popup undangan party ikut dipercantik.
+- Fungsi tidak berubah (semua tombol & aksi sama).
+
+## v10.178 — UI premium: Tas, Lootbox & Airdrop
+- **Panel baru**: latar kaca blur, header dengan ikon + judul + jumlah barang, tombol tutup bulat (X), animasi muncul halus. Airdrop bertema **oranye-merah dengan strip hazard**, Lootbox **emas**, Tas **amber**.
+- **Lootbox & Airdrop**: item tampil sebagai **kartu** (ikon besar, nama, info, tombol AMBIL), diurutkan dari yang paling langka. Warna **kelangkaan**: abu (biasa) → biru (langka) → ungu (epik) → emas (legendaris) → merah (mitos); item legendaris/mitos berpendar. Tombol besar **AMBIL SEMUA (n)** di footer.
+- **Tas**: slot senjata berupa kartu berwarna kelangkaan (senjata dipegang diberi label *DIPEGANG* & glow), jumlah peluru di magasin/cadangan, baris attachment yang rapi, **bar durability** untuk Vest & Helm, peluru/granat berwarna per jenis. Tab TAS/MEDKIT berbentuk segmented control.
+- Responsif untuk layar kecil/landscape (panel menyusut, isi bisa di-scroll). Mengikuti pengaturan *reduce motion*.
+- Fungsi tidak berubah (semua tombol & aksi sama).
+
+## v10.177 — Airdrop dibuka seperti lootbox (tanpa lootbox jatuh)
+- Setelah mendarat, airdrop **tidak lagi menjatuhkan lootbox** di sampingnya. **Peti airdrop itu sendiri** yang bisa dibuka: dekati lalu tekan **AMBIL** → menu **ISI AIRDROP** (sama seperti menu lootbox: ambil satu per satu / **AMBIL SEMUA**, tutup dengan menekan area kosong).
+- Sisa barang **tetap di dalam peti** (tidak dijatuhkan sebagai lootbox baru), juga saat bot mengambil sebagian. Peti habis → asap merah hilang.
+- Online: isi peti tersinkron antar pemain (flag `ad` pada pesan `dr`).
+
+## v10.176 — Laci HUD & reset 2 langkah
+- **Laci HUD**: di mode ATUR HUD & TOMBOL, pilih HUD/tombol/analog/crosshair → **SIMPAN KE LACI** menyembunyikannya dari layar (posisi & ukurannya tetap tersimpan). Tombol **LACI HUD (n)** di bar atas membuka daftar item tersimpan; ketuk item untuk mengembalikannya, atau **KEMBALIKAN SEMUA**. Tersimpan permanen di perangkat. Tombol Pengaturan (ikon gigi) tidak bisa disembunyikan agar menu selalu bisa dibuka.
+- **Reset dengan verifikasi 2 langkah** (RESET LAYOUT di Pengaturan & RESET di mode atur): (1) dialog konfirmasi yang menyebut apa yang akan direset dan berapa item laci yang ikut kembali, (2) **tahan tombol merah 2 detik** sampai penuh (dilepas = batal). Reset mengembalikan posisi/ukuran/transparansi dan mengeluarkan item dari laci.
+- Catatan: isi laci belum ikut dalam kode layout (CoC) yang dibagikan.
+
+## v10.175 — Semua HUD & kontrol bisa diatur (lobi & dalam game)
+- Pengaturan → Layout → **ATUR HUD & TOMBOL** (panel pengaturan yang sama dibuka dari lobi atau dari ikon pengaturan dalam game).
+- **HUD**: darah, stamina, info/zona, peta mini, kill feed, slot senjata/medkit/lempar, armor+peluru, amunisi, petunjuk aksi, ban, serta elemen baru yang sebelumnya terkunci — **log damage, lokasi, bar progres, panel lompat** — kini bisa **digeser, diubah ukurannya (50–200%) dan transparansinya**. Sebelumnya HUD hanya bisa digeser.
+- **Analog (joystick)**: bisa digeser (posisi diam), diubah ukuran & transparansi; zona gerak jempol ikut menyesuaikan ukuran. Titik lari otomatis mengikuti posisi analog.
+- **Crosshair**: ukuran & transparansi lewat lingkaran penanda di tengah layar saat mode atur (tidak bisa digeser agar tetap di titik bidik).
+- Tombol Drone (v10.174) ikut dalam kode layout (CoC) tanpa merusak kode lama; elemen baru ditaruh di akhir daftar.
+- RESET mengembalikan posisi/ukuran/transparansi HUD & analog ke bawaan.
+
 ## v10.174 — Item lempar baru: Drone
 - **Drone** (item lempar, ikon drone): slot **maksimal 1**. Bisa ditemukan sebagai loot (tidak dipakai/diambil bot). Pegang lewat slot lempar lalu tombol **TEMBAK** = terbangkan.
 - Drone naik ke **ketinggian 30 m** (dari posisi berdirimu) lalu **terbang lurus** ke arah bidikan. **Menabrak apa pun** (bangunan, tanah, gunung, pemain, kendaraan, batas peta) → **meledak: damage 100** untuk semua dalam radius 7 m (tercatat di kill feed dengan ikon drone). Batas waktu terbang 120 dtk (lalu jatuh).

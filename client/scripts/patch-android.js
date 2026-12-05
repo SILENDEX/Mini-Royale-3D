@@ -11,6 +11,10 @@ if(!/android:screenOrientation=/.test(x)){x=x.replace(/<activity\b/,'<activity a
 else if(!/screenOrientation="sensorLandscape"/.test(x)){x=x.replace(/android:screenOrientation="[^"]*"/,'android:screenOrientation="sensorLandscape"');fs.writeFileSync(mf,x);console.log('AndroidManifest: orientasi diubah ke sensorLandscape.')}
 else console.log('AndroidManifest: sudah landscape.');
 
+// 1b) tandai sebagai game agar sistem Android bisa memakai mode performa game
+x=fs.readFileSync(mf,'utf8');
+if(!/android:appCategory=/.test(x)){fs.writeFileSync(mf,x.replace(/<application\b/,'<application android:appCategory="game" android:isGame="true"'));console.log('AndroidManifest: kategori game ditambahkan.')}
+
 // 2) MainActivity: layar penuh imersif (bar sistem tersembunyi, muncul sebentar bila digeser lalu hilang lagi)
 const dir=path.join(A,'java',...cfg.appId.split('.'));fs.mkdirSync(dir,{recursive:true});
 fs.writeFileSync(path.join(dir,'MainActivity.java'),`package ${cfg.appId};
